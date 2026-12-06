@@ -1,5 +1,7 @@
 # Rendering environments & motion scenarios
 
+> Load when: thorough mode on a themed or animated UI (dark mode, reduced motion, hi-DPI, custom fonts).
+
 Some checks are static-only in headless Chrome — label those findings
 **"flagged, verify on device"** (iOS 100vh, safe-area, scrollbar gutter,
 cross-engine CSS). Never report them as confirmed failures.

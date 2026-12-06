@@ -26,3 +26,8 @@ Screenshot: [./mobile.png](./mobile.png)
 ## Console / network
 
 1 failed request: `missing-chart.png` (404). No console errors.
+
+## Not covered
+
+This example ran mobile only; tablet, laptop and desktop were not measured. The
+page has no iframes or shadow roots.

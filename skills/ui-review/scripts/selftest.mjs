@@ -43,16 +43,18 @@ const MUST_FIND = {
   overflowingMedia: "#overflow-img",
   smallText: "#small",
   wrappedControls: "#wrapped",
-  placeholderText: "#placeholder",
+  placeholderText: ["#placeholder", "#ph-object", "#ph-lorem", "#ph-inner"],
 };
-const NEVER_FLAG = ["#neg-ellipsis", "#neg-scroll", "#neg-inline-link", "#neg-iconbtn"];
+const NEVER_FLAG = ["#neg-ellipsis", "#neg-scroll", "#neg-inline-link", "#neg-iconbtn", "#neg-skiplink", "#neg-sronly",
+  "#neg-offscreen", "#neg-track", "#neg-ph-parent"];
 
 const fails = [];
 if (!result.viewportMetaMissing) fails.push("viewportMetaMissing: not detected");
 if (!result.horizontalScroll) fails.push("horizontalScroll: not detected");
 for (const [cat, marker] of Object.entries(MUST_FIND)) {
   const got = JSON.stringify(result[cat] ?? []);
-  if (!got.includes(marker)) fails.push(`${cat}: expected ${marker}, got ${got}`);
+  for (const m of [].concat(marker))
+    if (!got.includes(m)) fails.push(`${cat}: expected ${m}, got ${got}`);
 }
 if (!JSON.stringify(result.smallText).includes("#shadow-small"))
   fails.push("shadow DOM not pierced: #shadow-small missing from smallText");

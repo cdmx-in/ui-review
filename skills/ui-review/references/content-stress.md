@@ -1,5 +1,7 @@
 # Content robustness & text-stress scenarios
 
+> Load when: thorough mode on a page that renders user data, i18n strings, lists or tables.
+
 Stress injections MUTATE the DOM — run them last on a page and reload between
 recipes. After every injection, re-run the overflow scan and screenshot.
 

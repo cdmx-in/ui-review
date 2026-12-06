@@ -1,5 +1,7 @@
 # Interaction & UI-state scenarios
 
+> Load when: thorough mode on a page with forms, modals or API calls, or a new/changed interactive element is under review.
+
 Run against a live page with `agent-browser` (snapshot → act → eval). Ranked by
 real-world frequency. Recipes are `eval --stdin` JS unless marked CLI.
 

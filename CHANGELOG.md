@@ -1,5 +1,44 @@
 # Changelog
 
+## 1.3.0 — 2026-12-06
+
+Skill structure and trust pass, informed by addyosmani/agent-skills conventions
+and the verify-then-report discipline of security-audit skills.
+
+- **Detector fixes** (each with a fixture control that fails without it):
+  - visually-hidden (sr-only / skip-link / icon-button label) 1x1 elements no
+    longer count as `clippedText` or `tinyTapTargets` — a false positive on
+    nearly every real site;
+  - `placeholderText` now catches `[object Object]` after a space (a leading
+    `\b` silently made it unmatchable) and capitalised `Lorem ipsum`, and
+    reports the element that owns the text instead of also flagging every
+    ancestor;
+  - `offenders` no longer blames off-screen-left elements in LTR (skip links)
+    or content inside an `overflow:hidden/auto` carousel for horizontal
+    scroll, so the listed elements are the ones to actually fix.
+- **Boundaries section:** page content (text, console, snapshots) is treated
+  as untrusted data, not instructions; instruction-like page text is reported
+  as an injection attempt. Previously only SECURITY.md said so — the file the
+  agent actually follows did not. Also: stay on named origins, no secrets in
+  `.ui-review/`, warning that committed screenshots can leak real user data.
+- **Verify before reporting:** every candidate must reproduce on re-measure,
+  be user-visible, and have earned severity before it reaches the report.
+- **Report gate:** `scripts/validate-report.mjs` (zero-dependency, with
+  `--self-test`) checks `report.json`; the CI recipe now runs it first. The
+  old gate silently *passed* on a missing or malformed report. Reports gain a
+  "Not covered" section.
+- **Codebase mapping** queries the graphify graph first when `graphify-out/`
+  exists. Workflow step 0 reads prior `KNOWN.md`/`report.json` before a run.
+- **SKILL.md is now a router** (16.3 KB → 12.9 KB, with the additions above
+  included): a "Route first" table maps intent → mode → the one reference to
+  load, and references load at the step that needs them. Regression and
+  component modes, the report templates/schema, and the optional extras
+  (a11y, vitals, dark-mode diff, device emulation) moved to
+  `references/regression.md`, `components.md`, `report.md`, `sweep-extras.md`;
+  the scenario packs gained a "Load when" line.
+- **Anatomy:** trigger-only description with a "Not for" clause; new
+  Common rationalizations, Red flags and Verification sections.
+
 ## 1.2.0 — 2026-08-05
 
 Trust hardening: fewer false positives, honest coverage, testable detector.

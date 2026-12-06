@@ -103,7 +103,7 @@ See [examples/demo/REPORT.md](examples/demo/REPORT.md) — a real run against [a
 
 ## 🤝 Works with other agents
 
-Nothing here is Claude-specific: the skill is a standard [SKILL.md](https://github.com/anthropics/skills) plus one JavaScript file, and the only dependency is the agent-browser CLI. Any SKILL.md-compatible agent (Codex, Cursor, Gemini CLI, Windsurf, ...) can use it — point your agent's skills directory at `skills/ui-review/`.
+Nothing here is Claude-specific: the skill is a standard [SKILL.md](https://github.com/anthropics/skills) plus an in-page JavaScript detector, and the only dependency is the agent-browser CLI. Any SKILL.md-compatible agent (Codex, Cursor, Gemini CLI, Windsurf, ...) can use it — point your agent's skills directory at `skills/ui-review/`.
 
 ## 🛠 Troubleshooting
 
@@ -116,8 +116,8 @@ Nothing here is Claude-specific: the skill is a standard [SKILL.md](https://gith
 
 ```
 skills/ui-review/SKILL.md      # the skill definition Claude Code follows
-skills/ui-review/scripts/      # in-page defect detector (eval --stdin)
-skills/ui-review/references/   # thorough-mode scenario packs with detection recipes
+skills/ui-review/scripts/      # in-page defect detector (eval --stdin) + selftest + report validator
+skills/ui-review/references/   # regression/component modes, CI recipe, thorough-mode scenario packs
 .claude-plugin/                # plugin + marketplace manifests
 ```
 

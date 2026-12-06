@@ -1,6 +1,6 @@
 # Wiring ui-review into CI / pre-commit
 
-Compare mode (SKILL.md "Regression mode") is cheap enough to gate frontend
+Compare mode (references/regression.md) is cheap enough to gate frontend
 changes: JSON diff and pixel diff are pure computation, and the model only
 inspects breakpoints whose pixels actually changed — in CI the common case is
 "unchanged", which costs near-zero tokens.
@@ -40,7 +40,7 @@ on:
    - a changed page/route file → its own route;
    - a changed shared component → the routes that import it. If that set is
      large, review the 2–3 most representative routes plus a component-mode
-     kitchen-sink page (SKILL.md "Component mode") instead of all of them.
+     kitchen-sink page (references/components.md) instead of all of them.
 3. Run headless per route:
 
    ```bash
@@ -63,6 +63,10 @@ The machine-readable source for the gate is `.ui-review/<slug>/report.json`
 (written alongside REPORT.md on every run):
 
 ```bash
+# Validate first: a missing/malformed report (or counts that disagree with the
+# findings) must fail the job. Without this, `[ null -gt 0 ]` errors inside
+# `if`, evaluates false, and the gate silently passes.
+node <skill>/scripts/validate-report.mjs .ui-review/<slug>/report.json || exit 1
 broken=$(jq '.counts.broken' .ui-review/<slug>/report.json)
 if [ "$broken" -gt 0 ]; then
   jq -r '.findings[] | select(.severity=="broken") | "\(.breakpoint) \(.selector): \(.category)"' \

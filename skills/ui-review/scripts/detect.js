@@ -20,6 +20,9 @@
   const visible = (el) => {
     const r = el.getBoundingClientRect();
     if (r.width <= 0 || r.height <= 0) return false;
+    // 1x1 box = the sr-only / visually-hidden / skip-link pattern: never seen
+    // by sighted users, so it must not count as clipped or as a tiny target
+    if (r.width <= 1 && r.height <= 1) return false;
     const s = getComputedStyle(el);
     return s.display !== "none" && s.visibility !== "hidden" && s.opacity !== "0";
   };
@@ -33,7 +36,22 @@
     smallText: [], wrappedControls: [], placeholderText: [],
   };
 
-  const PLACEHOLDER_RE = /\b(lorem ipsum|undefined|NaN|\[object Object\]|TODO:)/;
+  // No leading \b on [object Object]: "[" is a non-word char, so \b would only
+  // match when a word char precedes it ("Total: [object Object]" slipped by).
+  const PLACEHOLDER_RE = /\b[Ll]orem [Ii]psum\b|\bundefined\b|\bNaN\b|\[object Object\]|\bTODO:/;
+
+  const rtl = getComputedStyle(de).direction === "rtl";
+  // A non-positioned element inside an overflow:hidden/auto/scroll ancestor
+  // can't widen the page, so it isn't a scroll offender. Absolute/fixed ones
+  // may escape their ancestor, so those still count.
+  // ponytail: doesn't check whether an absolute element's containing block is
+  // inside the overflow box (that would clip it too); over-reports, never hides.
+  const scrollBoxed = (el) => {
+    if (/^(absolute|fixed)$/.test(getComputedStyle(el).position)) return false;
+    for (let p = el.parentElement; p && p !== document.body; p = p.parentElement)
+      if (getComputedStyle(p).overflowX !== "visible") return true;
+    return false;
+  };
 
   // walk the DOM including open shadow roots (web-component UIs are invisible
   // to a plain querySelectorAll)
@@ -53,9 +71,10 @@
     const s = getComputedStyle(el);
     const hasText = [...el.childNodes].some(n => n.nodeType === 3 && n.textContent.trim());
 
-    // elements poking past the viewport edge (cause of horizontal scroll)
+    // elements poking past the viewport edge (cause of horizontal scroll).
+    // The left edge only scrolls in RTL; off-screen skip links etc. in LTR don't.
     if (issues.horizontalScroll && issues.offenders.length < CAP &&
-        (r.right > vw + 1 || r.left < -1)) {
+        (r.right > vw + 1 || (rtl && r.left < -1)) && !scrollBoxed(el)) {
       issues.offenders.push({ el: sel(el), left: Math.round(r.left), right: Math.round(r.right) });
     }
 
@@ -78,7 +97,9 @@
       }
 
       // dev leakage: lorem ipsum, undefined, NaN, [object Object], TODO:
-      const txt = el.textContent.trim().slice(0, 200);
+      // own text nodes only — textContent would also flag every ancestor
+      const txt = [...el.childNodes].filter(n => n.nodeType === 3)
+        .map(n => n.textContent).join(" ").replace(/\s+/g, " ").trim().slice(0, 200);
       if (PLACEHOLDER_RE.test(txt) && issues.placeholderText.length < CAP) {
         issues.placeholderText.push({ el: sel(el), text: txt.slice(0, 80) });
       }
