@@ -1,5 +1,37 @@
 # Changelog
 
+## 1.4.0 — 2026-12-06
+
+Responsiveness, dropdown and label-casing checks.
+
+- **Tables** (`tables` in detect.js, evaluated per breakpoint): table wider than
+  the screen with nothing to scroll it (`viewportOverflow`), cut off by an
+  `overflow:hidden` ancestor or a page-level lock (`clippedByAncestor`),
+  scroll-wrapped (`scrollWrapped`, the accepted pattern, reported as polish),
+  poking out of its card (`escapesContainer`), cell text spilling over its
+  neighbour (`cellSpill`), and columns so narrow the text stacks a few letters
+  per line (`crushedColumn`, `denseColumns`).
+- **`textSpill`**: text wider than its own `overflow:visible` box — the general
+  case behind table-cell spill (long emails/URLs/IDs in narrow cards).
+- **`horizontalScrollLocked`**: the page would scroll sideways but
+  `overflow-x:hidden` on html/body hides the bar, so content is unreachable.
+- **Label casing** (`labelCasing`): status pills, badges, chips, tags and
+  `<option>`s (including select2/chosen's hidden backing `<select>` and
+  `<datalist>` suggestions) whose rendered text starts lowercase. Judged after
+  `text-transform`, so CSS-uppercased "active" passes and CSS-lowercased
+  "Active" fails; numbers, handles, emails and URLs are skipped.
+- **Dropdowns**: closed-state inventory (`dropdowns`: kinds, truncated selected
+  values, undersized custom comboboxes) in detect.js, plus the new
+  `scripts/detect-dropdown.js` for the **open** menu — off-screen, occluded by
+  an `overflow:hidden` ancestor (hit-tested), empty, clipped options,
+  narrower than its trigger, lowercase options. Verified against real select2.
+  Recipe: `references/dropdowns.md`.
+- `references/detector.md`: category glossary with default severities and the
+  usual false positives; moved out of SKILL.md, which stays under its previous
+  size (14.0 KB vs 16.3 KB in 1.2.0).
+- Self-test now covers all of the above with seeded defects and negative
+  controls across three fixtures (`defects`, `dropdowns`, `tables`).
+
 ## 1.3.0 — 2026-12-06
 
 Skill structure and trust pass, informed by addyosmani/agent-skills conventions

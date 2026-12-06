@@ -1,0 +1,40 @@
+<!doctype html>
+<!-- table responsiveness self-test fixture. One scenario per table (ids match
+     scripts/selftest.mjs) plus healthy negative controls (neg-*). Run with the
+     viewport set to 800x700. -->
+<html>
+<head><title>table fixture</title><meta name="viewport" content="width=device-width,initial-scale=1">
+<style>
+  body{font:14px sans-serif;margin:8px}
+  table{border-collapse:collapse}
+  td,th{border:1px solid #999;padding:4px}
+  h4{margin:12px 0 2px}
+</style></head>
+<body>
+  <h4>wide, nothing to scroll it: the page scrolls sideways</h4>
+  <table id="t-wide" style="width:1400px"><tr><th>A</th><th>B</th><th>C</th></tr><tr><td>1</td><td>2</td><td>3</td></tr></table>
+
+  <h4>wide inside a scroll wrapper: accepted pattern, still reported (polish)</h4>
+  <div style="overflow-x:auto;width:100%"><table id="t-scroll" style="width:1400px"><tr><th>A</th><th>B</th></tr><tr><td>1</td><td>2</td></tr></table></div>
+
+  <h4>wide inside overflow:hidden: right-hand columns are unreachable</h4>
+  <div style="overflow:hidden;width:100%"><table id="t-clipped" style="width:1400px"><tr><th>A</th><th>B</th></tr><tr><td>1</td><td>2</td></tr></table></div>
+
+  <h4>fits the screen but pokes out of its 300px card</h4>
+  <div style="width:300px;border:1px solid #c33"><table id="t-escape" style="width:600px"><tr><th>A</th><th>B</th></tr><tr><td>1</td><td>2</td></tr></table></div>
+
+  <h4>fixed layout: an unbroken email spills out of its cell over the next one</h4>
+  <table id="t-spill" style="table-layout:fixed;width:300px"><tr><th>Name</th><th>Email</th></tr>
+    <tr><td>Alice</td><td id="spill-cell">alice.longname.surname@averyveryverylongdomainname.example.com</td></tr></table>
+
+  <h4>ten columns squeezed into 250px: 25px each, text stacks a few letters per line</h4>
+  <table id="t-crushed" style="table-layout:fixed;width:250px;word-break:break-all">
+    <tr><th>#</th><th>Description</th><th>c</th><th>d</th><th>e</th><th>f</th><th>g</th><th>h</th><th>i</th><th>j</th></tr>
+    <tr><td>1</td><td>Description text</td><td>c</td><td>d</td><td>e</td><td>f</td><td>g</td><td>h</td><td>i</td><td>j</td></tr></table>
+
+  <h4>negatives: healthy tables, must report nothing</h4>
+  <table id="neg-table-ok" style="width:100%"><tr><th>Name</th><th>Status</th><th>Notes</th></tr>
+    <tr><td>Alice</td><td>Active</td><td>A long sentence that wraps nicely across several lines inside a single table cell without any trouble at all.</td></tr></table>
+  <div style="overflow-x:auto;width:100%"><table id="neg-table-fits-wrapper" style="width:100%"><tr><th>A</th><th>B</th></tr><tr><td>1</td><td>2</td></tr></table></div>
+</body>
+</html>

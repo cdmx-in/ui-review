@@ -30,6 +30,10 @@ It checks every common breakpoint (mobile 360, tablet 768, laptop 1366, desktop 
 - Missing viewport meta, tiny font sizes
 - Console errors and failed network requests
 - Dark-mode regressions (screenshot diff)
+- Table responsiveness: tables wider than the screen, cut off by `overflow:hidden`, text spilling out of cells, crushed columns — checked at every breakpoint
+- Beautified dropdowns (select2, chosen, react-select, MUI/antd, autocomplete, native): menus clipped inside modals/tables, pushed off-screen, empty, clipped options, truncated selected values
+- Label casing: status pills, badges, chips and `<option>`s must start with a capital or be ALL CAPS (judged on rendered text, after `text-transform`)
+- Text spilling out of its own box, and pages that hide sideways overflow with `overflow-x:hidden`
 
 Programmatic checks run in-page via `eval`; screenshots are then visually inspected by the model for things JS can't judge (misalignment, bad truncation, contrast). When reviewing a local dev server with the source code present, findings are mapped back to `file:line` and can be fixed in place.
 
@@ -116,7 +120,7 @@ Nothing here is Claude-specific: the skill is a standard [SKILL.md](https://gith
 
 ```
 skills/ui-review/SKILL.md      # the skill definition Claude Code follows
-skills/ui-review/scripts/      # in-page defect detector (eval --stdin) + selftest + report validator
+skills/ui-review/scripts/      # in-page detectors (page + open dropdown menus) + selftest + report validator
 skills/ui-review/references/   # regression/component modes, CI recipe, thorough-mode scenario packs
 .claude-plugin/                # plugin + marketplace manifests
 ```

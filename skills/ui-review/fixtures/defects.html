@@ -43,6 +43,26 @@
   <span id="ph-lorem">Lorem ipsum dolor sit amet</span>
   <p id="neg-ph-parent">Count: <span id="ph-inner">NaN</span></p>
 
+  <!-- labelCasing: pills/badges/options must start with a capital or be ALL CAPS.
+       Defects: lowercase class-based pill, lowercase class-less (Tailwind-style)
+       pill, CSS-lowercased pill, lowercase options in a visible select, in a
+       hidden select2-style backing select and in a datalist -->
+  <span id="pill-lower" class="badge" style="background:#dfd;border-radius:10px;padding:2px 8px">active</span>
+  <span id="pill-twcss" style="display:inline-block;background:#fed;border-radius:9999px;padding:2px 8px">in progress</span>
+  <span id="pill-css-lower" class="status" style="text-transform:lowercase">Done</span>
+  <select id="sel-lower" style="width:200px"><option>Select status</option><option>Open</option><option>pending review</option></select>
+  <select id="sel-hidden" class="sr"><option>closed won</option></select>
+  <input id="dl-input" list="dl" style="height:30px"><datalist id="dl"><option value="red"></option><option value="Blue"></option></datalist>
+
+  <!-- dropdowns: a combobox whose value is cut with an ellipsis, a native select
+       whose text overflows, and a combobox under the 24px target size -->
+  <span id="dd-trunc" role="combobox" aria-expanded="false" style="display:inline-block;width:80px;height:20px;line-height:20px;padding:4px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;border:1px solid #888">A very long selected value that gets cut</span>
+  <select id="sel-trunc" style="width:70px"><option>An unreasonably long option label</option></select>
+  <div id="dd-tiny" role="combobox" aria-expanded="false" style="width:100px;height:16px;border:1px solid #888">Pick</div>
+
+  <!-- textSpill: text wider than its own overflow:visible box spills past it -->
+  <div id="spill" style="width:100px;white-space:nowrap">This text is far wider than its box and spills out</div>
+
   <!-- shadow DOM piercing: small text inside an open shadow root -->
   <div id="shadow-host"></div>
 
@@ -54,6 +74,15 @@
   <div id="neg-scroll" style="width:120px;height:40px;overflow:auto">Scrollable container whose content is allowed to overflow because the user can scroll it</div>
   <p>Prose with an <a id="neg-inline-link" href="#">inline link</a> in a sentence.</p>
   <button id="neg-iconbtn" style="height:44px;width:200px;white-space:nowrap">Save changes</button>
+  <div id="neg-spill-wrap" style="width:100px">This text wraps normally inside its box so it never spills</div>
+  <!-- casing/dropdown negatives: Capitalised, ALL CAPS, CSS-uppercased, a count,
+       a short combobox value and a select whose text fits -->
+  <span id="neg-pill-title" class="badge" style="background:#dfd;border-radius:10px;padding:2px 8px">Active</span>
+  <span id="neg-pill-caps" class="badge">PENDING</span>
+  <span id="neg-pill-css-upper" class="badge" style="text-transform:uppercase">failed</span>
+  <span id="neg-pill-count" class="badge">3 new</span>
+  <span id="neg-dd-fit" role="combobox" aria-expanded="false" style="display:inline-block;width:160px;height:20px;line-height:20px;padding:4px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;border:1px solid #888">Active</span>
+  <select id="neg-select-fit" style="width:200px;height:30px"><option>Active</option></select>
   <!-- offenders attribution: an off-screen skip link (left of the viewport, can't
        scroll in LTR) and a track inside an overflow:hidden carousel can't widen
        the page, so they must not be blamed for the horizontal scroll -->

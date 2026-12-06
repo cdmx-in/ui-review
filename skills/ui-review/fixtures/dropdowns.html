@@ -1,0 +1,51 @@
+<!doctype html>
+<!-- detect-dropdown.js self-test fixture: five statically-open menus, one
+     scenario per row (ids match scripts/selftest.mjs). Row 1 is a healthy menu
+     that must report nothing. Run with the viewport set to 800x700. -->
+<html>
+<head><title>detect-dropdown.js fixture</title><meta name="viewport" content="width=device-width,initial-scale=1">
+<style>
+  body{font:14px sans-serif;margin:0;padding:8px}
+  .row{position:relative;height:120px;border-bottom:1px solid #ccc}
+  .trig{display:inline-block;width:200px;height:30px;line-height:30px;border:1px solid #888;padding:0 6px;box-sizing:border-box}
+  .menu{position:absolute;top:34px;left:0;width:200px;background:#fff;border:1px solid #888;margin:0;padding:0;list-style:none;box-sizing:border-box}
+  .menu li{padding:4px 6px}
+</style></head>
+<body>
+  <!-- 1 healthy: capitalised + ALL CAPS options, as wide as the trigger, in front of everything -->
+  <div class="row">
+    <div id="trig-good" class="trig" role="combobox" aria-expanded="true" aria-controls="menu-good">Choose</div>
+    <ul id="menu-good" class="menu" role="listbox"><li role="option">Alpha</li><li role="option">Beta</li><li role="option">GAMMA</li></ul>
+  </div>
+
+  <!-- 2 offscreen: menu sticks out past the right edge of the viewport -->
+  <div class="row">
+    <div id="trig-off" class="trig" role="combobox" aria-expanded="true" aria-controls="menu-off">Choose</div>
+    <ul id="menu-off" class="menu" role="listbox" style="left:calc(100% - 60px)"><li role="option">Alpha</li><li role="option">Beta</li></ul>
+  </div>
+
+  <!-- 3 occluded: the menu lives inside a 36px overflow:hidden box, so it is clipped away -->
+  <div class="row">
+    <div style="position:relative;height:36px;overflow:hidden">
+      <div id="trig-occ" class="trig" role="combobox" aria-expanded="true" aria-controls="menu-occ">Choose</div>
+      <ul id="menu-occ" class="menu" role="listbox"><li role="option">Alpha</li><li role="option">Beta</li><li role="option">Gamma</li></ul>
+    </div>
+  </div>
+
+  <!-- 4 bad content: narrower than its trigger, a clipped option, a lowercase option -->
+  <div class="row">
+    <div id="trig-bad" class="trig" role="combobox" aria-expanded="true" aria-controls="menu-bad">Choose</div>
+    <ul id="menu-bad" class="menu" role="listbox" style="width:120px">
+      <li role="option">Pending</li>
+      <li role="option">in progress</li>
+      <li role="option" id="opt-clipped" style="overflow:hidden;white-space:nowrap;text-overflow:ellipsis">A very long option label here</li>
+    </ul>
+  </div>
+
+  <!-- 5 empty: an open, bordered box with nothing in it -->
+  <div class="row">
+    <div id="trig-empty" class="trig" role="combobox" aria-expanded="true" aria-controls="menu-empty">Choose</div>
+    <ul id="menu-empty" class="menu" role="listbox" style="height:30px"></ul>
+  </div>
+</body>
+</html>

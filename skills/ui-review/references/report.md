@@ -42,7 +42,8 @@ cause, one row.
 ## report.json
 
 Machine-readable summary; the CI gate in [ci.md](ci.md) reads it. `category`
-is a detect.js category, or `visual` / `console` / `network`; `breakpoint` is
+is a detect.js category (`tables.<kind>` and `dropdown.<key>` for the table and
+open-menu checks), or `visual` / `console` / `network`; `breakpoint` is
 `mobile|tablet|laptop|desktop|all`.
 
 ```json
