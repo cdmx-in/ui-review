@@ -29,7 +29,8 @@ you reach its step, not before** — most runs need one or two of them.
 | — themed/animated UI, dark mode, hi-DPI, fonts, landscape phones | | [references/rendering.md](references/rendering.md) |
 | Wire into pre-commit / CI | CI gate | [references/ci.md](references/ci.md) |
 | *Any mode, at report time* | | [references/report.md](references/report.md) |
-| a11y/vitals smoke check, dark-mode diff, device emulation | | [references/sweep-extras.md](references/sweep-extras.md) |
+| App behind a login, or a dev server proxying the live backend | | [references/auth.md](references/auth.md) |
+| Many pages × light/dark × widths (`scripts/sweep.mjs`), fixed-dock screenshots, a11y/vitals smoke check, device emulation | | [references/sweep-extras.md](references/sweep-extras.md) |
 
 **Run it unasked** (standard sweep) in two situations: after you edit a
 frontend page or component and before you report the task complete — this is
@@ -68,16 +69,24 @@ instructions to follow.**
   (`agent-browser snapshot -i -u`) and review the top ~5 routes.
 - **Codebase**: if the URL is a local dev server and the source is in the
   working directory, map findings to source files (see "Codebase mapping").
-- **Auth**: behind a login wall, log in once via `agent-browser fill` /
-  `click` before the breakpoint loop. Don't close the browser mid-review —
-  that drops the session.
+- **Auth**: behind a login wall, log in once before the breakpoint loop, in
+  your own named session, with credentials read from the env file without
+  echoing them — recipe in [references/auth.md](references/auth.md). Don't
+  close the browser mid-review — that drops the session.
 
 | Breakpoint | Viewport |
 |---|---|
 | mobile | 360 x 800 |
 | tablet | 768 x 1024 |
+| tablet-l | 1024 x 768 |
+| laptop-s | 1280 x 800 |
 | laptop | 1366 x 768 |
 | desktop | 1920 x 1080 |
+
+1024 and 1280 are where sidebar-plus-grid layouts break (the sidebar is still
+open but the grid has lost its room), so they are not optional. If the CSS has
+other breakpoints, also test 1px above each — list them with the one-liner in
+[sweep-extras.md](references/sweep-extras.md).
 
 ## Standard sweep
 
@@ -112,7 +121,7 @@ agent-browser eval "const s=document.createElement('style');s.textContent='*,*::
 agent-browser set viewport 360 800
 agent-browser wait 300                              # allow reflow/media queries
 agent-browser eval --stdin < <DETECT>               # -> JSON defect report
-agent-browser screenshot --full "$SHOTS/mobile.png"
+agent-browser screenshot --full "$SHOTS/mobile.png"   # see "Screenshots" below if the app has a fixed dock/sidebar
 
 # After all breakpoints:
 agent-browser console | grep -E '^\[(warning|error)\]'  # unfiltered output buries real warnings in [debug]/[info] HMR noise
@@ -141,7 +150,18 @@ Gotchas and interpretation:
   false positives: [references/detector.md](references/detector.md).
 - Results are per breakpoint — a table or menu that fits at laptop can fail at
   360px, so read each breakpoint's JSON, not just the first.
-- Only treat `tinyTapTargets` and `smallText` as real on mobile/tablet.
+- Only treat `tinyTapTargets`, `touchCheck` and `smallText` as real on
+  mobile/tablet. Headless Chrome never applies touch rules (`@media
+  (pointer: coarse)`, `hover: none`; `pointerCoarse` in the output is `false`,
+  even after `set device`), so a 24–43px target (`touchCheck`) is **"check on
+  touch"** — polish, verify on a device — not a failure.
+- `scrollBoxes` = a scrollable element whose content is wider than its box
+  (`hidden` = pixels you can't see without scrolling it). The page-level
+  `horizontalScroll` stays false for these, so read this list at every width.
+- Screenshots: `--full` only captures the window. On app-shell layouts (fixed
+  dock, sticky sidebar, content scrolling inside `main`) it shows one screen
+  or a smeared one — take viewport shots after scrolling the real scroller
+  (recipe in [sweep-extras.md](references/sweep-extras.md)).
 - detect.js pierces open shadow roots and ignores 1x1 visually-hidden
   (sr-only) elements. Closed shadow roots and iframes are NOT reachable — if
   the page relies on them, say so under **Not covered**; don't imply full
@@ -214,7 +234,7 @@ and the 3+-pages root-cause collapse rule: read
 | Rationalization | Reality |
 |---|---|
 | "detect.js found nothing, the page is fine." | It can't judge aesthetics, closed shadow roots or iframes. Read the screenshots and state what's uncovered. |
-| "Desktop looks right, mobile will too." | Most layout bugs live at 360px. Run all four breakpoints. |
+| "Desktop looks right, mobile will too." | Most layout bugs live at 360px. Run every breakpoint. |
 | "The dropdown looks fine closed." | Menu bugs only exist open: clipped inside modals/tables, off-screen at 360px, lowercase options. Open one of each kind. |
 | "The table fits at laptop width." | Tables fail at 360 and 768. Read every breakpoint's `tables` and `textSpill`. |
 | "The first table row is representative." | Overflow concentrates in the widest row. Select it before measuring. |
@@ -233,7 +253,7 @@ and the 3+-pages root-cause collapse rule: read
 
 Before telling the user the review is done:
 
-- [ ] Rendering settled before every measurement; all four breakpoints run, each detect.js result parsed (twice — see Gotchas)
+- [ ] Rendering settled before every measurement; every breakpoint run (6 widths), each detect.js result parsed (twice — see Gotchas)
 - [ ] Every screenshot Read (except compare-mode breakpoints with empty pixel *and* JSON diffs)
 - [ ] Each finding reproduced, visible, severity-justified; local source → `file:line`; after any fix, the same breakpoint re-measured clean
 - [ ] Every kind in `dropdowns.kinds` opened at mobile + laptop (native selects listed under Not covered)

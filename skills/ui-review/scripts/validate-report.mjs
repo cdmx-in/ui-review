@@ -8,7 +8,7 @@ import assert from "node:assert/strict";
 
 const SEVERITIES = ["broken", "degraded", "polish"];
 const MODES = ["standard", "thorough", "compare"];
-const BREAKPOINTS = ["mobile", "tablet", "laptop", "desktop", "all"];
+const BREAKPOINTS = ["mobile", "tablet", "tablet-l", "laptop-s", "laptop", "desktop", "all"];
 
 export function validate(r) {
   const errs = [];

@@ -36,5 +36,13 @@
   <table id="neg-table-ok" style="width:100%"><tr><th>Name</th><th>Status</th><th>Notes</th></tr>
     <tr><td>Alice</td><td>Active</td><td>A long sentence that wraps nicely across several lines inside a single table cell without any trouble at all.</td></tr></table>
   <div style="overflow-x:auto;width:100%"><table id="neg-table-fits-wrapper" style="width:100%"><tr><th>A</th><th>B</th></tr><tr><td>1</td><td>2</td></tr></table></div>
+
+  <h4>30 rows, header scrolls away; and a sticky header inside a wrapper that never scrolls vertically</h4>
+  <table id="t-nosticky"><thead><tr><th>Name</th></tr></thead><tbody id="b1"></tbody></table>
+  <div style="overflow-x:auto"><table id="t-inert"><thead><tr><th style="position:sticky;top:0;background:#fff">Name</th></tr></thead><tbody id="b2"></tbody></table></div>
+  <h4>negatives: sticky header that works (page scrolls), and one in a real scroll box</h4>
+  <table id="neg-sticky"><thead><tr><th style="position:sticky;top:0;background:#fff">Name</th></tr></thead><tbody id="b3"></tbody></table>
+  <div style="overflow:auto;height:300px"><table id="neg-sticky-box"><thead><tr><th style="position:sticky;top:0;background:#fff">Name</th></tr></thead><tbody id="b4"></tbody></table></div>
+  <script>for (const id of ["b1","b2","b3","b4"]) document.getElementById(id).innerHTML = Array.from({length:30},(_,i)=>`<tr style="height:30px"><td>Row ${i}</td></tr>`).join("");</script>
 </body>
 </html>

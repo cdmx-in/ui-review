@@ -4,13 +4,15 @@
 //                 distortedImages, overflowingMedia, smallText, wrappedControls,
 //                 placeholderText, fixedOverlays, labelCasing (+ labelCasingTotal),
 //                 dropdowns { count, kinds, list, truncated },
-//                 textSpill, horizontalScrollLocked, tables { count, issues } }
+//                 textSpill, horizontalScrollLocked, tables { count, issues },
+//                 scrollBoxes, truncatedText, touchCheck, pointerCoarse, longLists, noFilter }
 // Pierces open shadow roots. Closed shadow roots and iframes are unreachable.
 // Open dropdown menus are a separate step: scripts/detect-dropdown.js.
 (() => {
   const CAP = 15; // max findings per category, keeps output readable
   const de = document.documentElement;
   const vw = de.clientWidth, vh = de.clientHeight;
+  const rtl = getComputedStyle(de).direction === "rtl";
 
   const sel = (el, noText) => {
     let s = el.tagName.toLowerCase();
@@ -27,7 +29,12 @@
     // by sighted users, so it must not count as clipped or as a tiny target
     if (r.width <= 1 && r.height <= 1) return false;
     const s = getComputedStyle(el);
-    return s.display !== "none" && s.visibility !== "hidden" && s.opacity !== "0";
+    if (s.display === "none" || s.visibility === "hidden" || s.opacity === "0") return false;
+    // sr-only variants that aren't 1x1: clip:rect(0,0,0,0) / clip-path:inset(50%)
+    if (s.clip === "rect(0px, 0px, 0px, 0px)" || s.clipPath === "inset(50%)") return false;
+    // parked beyond the page's top/left edge (skip links at left:-9999px / top:-40px):
+    // unreachable by scrolling, so never seen. Page coordinates, so scroll position doesn't matter.
+    return !(r.bottom + scrollY <= 0 || (rtl ? r.left + scrollX >= vw : r.right + scrollX <= 0));
   };
 
   const issues = {
@@ -41,6 +48,9 @@
     dropdowns: { count: 0, kinds: [], list: [], truncated: [] },
     textSpill: [], horizontalScrollLocked: false,
     tables: { count: 0, issues: [] },
+    scrollBoxes: [], truncatedText: [], touchCheck: [], longLists: [], noFilter: [],
+    // headless Chrome never applies touch rules (@media (pointer:coarse), hover:none)
+    pointerCoarse: matchMedia("(pointer: coarse)").matches,
   };
   // page scrolls sideways in the layout but overflow-x:hidden on html/body hides
   // the bar — content past the edge is then unreachable, not merely scrollable
@@ -93,7 +103,6 @@
   // match when a word char precedes it ("Total: [object Object]" slipped by).
   const PLACEHOLDER_RE = /\b[Ll]orem [Ii]psum\b|\bundefined\b|\bNaN\b|\[object Object\]|\bTODO:/;
 
-  const rtl = getComputedStyle(de).direction === "rtl";
   // A non-positioned element inside an overflow:hidden/auto/scroll ancestor
   // can't widen the page, so it isn't a scroll offender. Absolute/fixed ones
   // may escape their ancestor, so those still count.
@@ -131,8 +140,18 @@
       issues.offenders.push({ el: sel(el), left: Math.round(r.left), right: Math.round(r.right) });
     }
 
+    // scrollable box whose content is wider than it: the hidden part is reachable only by
+    // scrolling that box (month grids, kanban boards, wide cards) — page-level checks miss it
+    if (/^(auto|scroll)$/.test(s.overflowX) && !el.matches("input,textarea,select") &&
+        el.scrollWidth > el.clientWidth + 1 && issues.scrollBoxes.length < CAP) {
+      issues.scrollBoxes.push({ el: sel(el, true), hidden: el.scrollWidth - el.clientWidth,
+        scroll: el.scrollWidth, client: el.clientWidth, ...(el.querySelector(TABLE_SEL) && { table: true }) });
+    }
+
     if (hasText) {
-      textLeaves.push({ el, r });
+      let fixed = false; // inside a fixed/sticky bar? (overlaps below ignore bar-vs-content pairs)
+      for (let p = el; p && !fixed; p = p.parentElement) fixed = /^(fixed|sticky)$/.test(getComputedStyle(p).position);
+      textLeaves.push({ el, r, fixed });
 
       // text clipped without ellipsis (horizontal or vertical)
       const clipX = el.scrollWidth > el.clientWidth + 2 &&
@@ -185,9 +204,14 @@
 
       // dropdown value cut off with an ellipsis (clippedText skips ellipsis on purpose;
       // for a selected value the lost tail is usually the meaningful part)
-      if (s.textOverflow === "ellipsis" && el.scrollWidth > el.clientWidth + 1 &&
-          !el.matches("input,textarea") && el.closest(DD_ROOT) && issues.dropdowns.truncated.length < CAP) {
-        issues.dropdowns.truncated.push({ el: sel(el), text: txt.slice(0, 40), scroll: el.scrollWidth, client: el.clientWidth });
+      if (s.textOverflow === "ellipsis" && el.scrollWidth > el.clientWidth + 1 && !el.matches("input,textarea")) {
+        if (el.closest(DD_ROOT)) {
+          if (issues.dropdowns.truncated.length < CAP)
+            issues.dropdowns.truncated.push({ el: sel(el), text: txt.slice(0, 40), scroll: el.scrollWidth, client: el.clientWidth });
+        } else if (el.clientWidth < el.scrollWidth * 0.4 && issues.truncatedText.length < CAP) {
+          // an ellipsis that leaves under ~40% of the text is a squeezed layout, not tidy truncation
+          issues.truncatedText.push({ el: sel(el), text: txt.slice(0, 40), visible: el.clientWidth, full: el.scrollWidth });
+        }
       }
     }
   }
@@ -227,6 +251,21 @@
     const mine = spills.filter((x) => x.tbl === T);
     if (mine.length) add("cellSpill", { cells: mine.length, maxPx: Math.max(...mine.map((x) => x.rec.px)), example: mine[0].rec.el });
 
+    // long table whose header scrolls out of view. Sticky must have a `top` and a scrolling box to
+    // stick to: position:sticky inside an overflow-x:auto wrapper that never scrolls vertically is inert.
+    const heads = [...T.querySelectorAll("thead,thead tr,th,[role=columnheader]")];
+    const bodyRows = T.tagName === "TABLE" ? [...T.tBodies].reduce((a, b) => a + b.rows.length, 0) : Math.max(0, T.querySelectorAll("[role=row]").length - 1);
+    let vScroller = null, view = vh; // nearest vertical clipper; it limits the view only if it really scrolls
+    for (let p = T.parentElement; p && p !== document.body && p !== de; p = p.parentElement)
+      if (getComputedStyle(p).overflowY !== "visible") { vScroller = p; break; }
+    const scrolls = vScroller && vScroller.scrollHeight > vScroller.clientHeight + 1;
+    if (scrolls) view = vScroller.clientHeight;
+    if (heads.length && bodyRows >= 10 && r.height > view) {
+      const pinned = heads.some((h) => { const hs = getComputedStyle(h); return /^(sticky|fixed)$/.test(hs.position) && hs.top !== "auto"; });
+      if (!pinned) add("noStickyHeader", { rows: bodyRows, tableHeight: Math.round(r.height), viewHeight: view });
+      else if (vScroller && !scrolls) add("stickyHeaderInert", { by: sel(vScroller, true), rows: bodyRows });
+    }
+
     // crushed column: text-only cell whose text wraps to ~1-3 characters per line
     for (const c of T.querySelectorAll("td,th")) {
       const txt = c.textContent.replace(/\s+/g, " ").trim();
@@ -240,6 +279,43 @@
         break;
       }
     }
+  }
+
+  // long lists/tables with no pager: >=20 repeated rows, or a "page-size" count (10/20/25/50/100)
+  // that suggests the data is silently capped. A pager = pagination/load-more/"1-10 of 237" within
+  // a few ancestors of the list. Infinite scroll can't be seen statically — verify by scrolling.
+  // ponytail: scope is "4 ancestors up", not the real data-source boundary; fooled by two lists in one card.
+  const PAGER_SEL = "[class*=pagina i],[class*=pager i],[aria-label*=pagina i],[aria-label*='next page' i],[aria-label*='previous page' i],[rel=next],[class*=load-more i],[class*=loadmore i]";
+  const PAGER_BTN = /^(next|prev(ious)?|older|newer|(load|show|view) more|more)\b/i;
+  const PAGER_TXT = /\bpage \d+ (of|\/) \d+\b|\b\d+\s*[-–]\s*\d+\s+of\s+[\d,]+\b|\b\d+ (of|\/) \d+ pages\b/i;
+  const inScope = (el, levels, test) => {
+    for (let p = el.parentElement, i = 0; p && p !== document.body && i < levels; p = p.parentElement, i++) if (test(p)) return true;
+    return false;
+  };
+  const btnText = (b) => (b.textContent || b.getAttribute("aria-label") || "").trim();
+  const hasPager = (el) => inScope(el, 4, (p) => p.querySelector(PAGER_SEL) || PAGER_TXT.test(p.innerText || "") ||
+    [...p.querySelectorAll("a,button,[role=button]")].some((b) => PAGER_BTN.test(btnText(b))));
+  // search/filter control near a long list (a toolbar above a table is usually one level above the card)
+  const FILTER_SEL = "input[type=search],[role=searchbox],[role=search],input[placeholder*=search i],input[placeholder*=filter i],input[placeholder*=find i],[aria-label*=search i],[aria-label*=filter i],[class*=search i],[class*=filter i]";
+  const FILTER_BTN = /^(filters?|search)\b/i;
+  const hasFilter = (el) => inScope(el, 5, (p) => [...p.querySelectorAll(FILTER_SEL)].some(visible) ||
+    [...p.querySelectorAll("button,[role=button]")].some((b) => FILTER_BTN.test(btnText(b))));
+  for (const el of all) {
+    if (el.children.length < 10 ||
+        el.matches("select,datalist,nav,menu,ol.breadcrumb,[role=menu],[role=listbox],[role=tablist],[role=navigation]") ||
+        el.closest("nav,header,footer,aside,menu,select,datalist,[role=menu],[role=listbox],[role=tablist],[role=navigation],[role=combobox]")) continue;
+    const kids = [...el.children].filter(visible);
+    const groups = {};
+    for (const k of kids) { const g = k.tagName + "." + k.className; groups[g] = (groups[g] || 0) + 1; }
+    const rows = Math.max(0, ...Object.values(groups));
+    if (rows < 10 || rows < kids.length * 0.9) continue;
+    const avgH = kids.reduce((a, k) => a + k.getBoundingClientRect().height, 0) / kids.length;
+    const round = [10, 15, 20, 25, 50, 100].includes(rows);
+    if (avgH < 24) continue;
+    const rec = { el: sel(el, true), rows, height: Math.round(el.getBoundingClientRect().height) };
+    if ((rows >= 20 || (round && el.matches("tbody,[role=rowgroup],ul,ol,[role=list]"))) && !hasPager(el) && issues.longLists.length < CAP)
+      issues.longLists.push({ ...rec, ...(round && { round: true }) });
+    if (rows >= 20 && !hasFilter(el) && issues.noFilter.length < CAP) issues.noFilter.push(rec);
   }
 
   // <option>s, including a select2/chosen-hidden backing <select> and <datalist>s
@@ -281,11 +357,12 @@
     const s = getComputedStyle(el);
     const r = el.getBoundingClientRect();
 
-    // tap targets < 24px (WCAG 2.5.8); inline links inside prose are exempt
-    if (issues.tinyTapTargets.length < CAP &&
-        !(el.tagName === "A" && s.display === "inline") &&
-        (r.width < 24 || r.height < 24)) {
-      issues.tinyTapTargets.push({ el: sel(el), size: Math.round(r.width) + "x" + Math.round(r.height) });
+    // tap targets: < 24px fails WCAG 2.5.8; 24-43px passes it but is under the 44px touch
+    // guideline — "check on touch". Inline links inside prose are exempt.
+    if (!(el.tagName === "A" && s.display === "inline")) {
+      const m = Math.min(r.width, r.height), size = Math.round(r.width) + "x" + Math.round(r.height);
+      if (m < 24) { if (issues.tinyTapTargets.length < CAP) issues.tinyTapTargets.push({ el: sel(el), size }); }
+      else if (m < 44 && issues.touchCheck.length < CAP) issues.touchCheck.push({ el: sel(el), size });
     }
 
     // button/link text wrapped onto 2+ lines (usually a squeezed layout);
@@ -361,6 +438,8 @@
       if (issues.overlaps.length >= CAP) break outer;
       const a = leaves[i], b = leaves[j];
       if (a.el.contains(b.el) || b.el.contains(a.el)) continue;
+      // a fixed/sticky bar over scrolling content is scroll-dependent: fixedOverlays + the screenshots cover it
+      if (a.fixed !== b.fixed) continue;
       const x = Math.min(a.r.right, b.r.right) - Math.max(a.r.left, b.r.left);
       const y = Math.min(a.r.bottom, b.r.bottom) - Math.max(a.r.top, b.r.top);
       if (x <= 0 || y <= 0) continue;

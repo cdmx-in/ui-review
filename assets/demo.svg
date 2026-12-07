@@ -1,28 +1,31 @@
-<svg width="680" height="252" viewBox="0 0 680 252" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="ui-review demo">
+<svg width="680" height="304" viewBox="0 0 680 304" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="ui-review demo">
   <style>
-    text { font-family: 'Cascadia Code', Consolas, Menlo, monospace; font-size: 15px; fill: #E2E8F0; }
+    text { font-family: 'Cascadia Code', Consolas, Menlo, monospace; font-size: 14px; fill: #E2E8F0; }
     .grn { fill: #34D399 } .red { fill: #F87171 } .dim { fill: #94A3B8 } .cyn { fill: #38BDF8 } .yel { fill: #FBBF24 }
-    .l { opacity: 0; animation-duration: 11s; animation-iteration-count: infinite; animation-timing-function: linear; }
-    .l1 { animation-name: k1 } .l2 { animation-name: k2 } .l3 { animation-name: k3 } .l4 { animation-name: k4 }
-    .l5 { animation-name: k5 } .l6 { animation-name: k6 } .l7 { animation-name: k7 } .l8 { animation-name: k8 }
+    .l { opacity: 0; animation-duration: 14s; animation-iteration-count: infinite; animation-timing-function: linear; }
+    .l1 { animation-name: k1 } .l2 { animation-name: k2 } .l3 { animation-name: k3 } .l4 { animation-name: k4 } .l5 { animation-name: k5 } .l6 { animation-name: k6 } .l7 { animation-name: k7 } .l8 { animation-name: k8 } .l9 { animation-name: k9 } .l10 { animation-name: k10 }
     @keyframes k1 { 0%,2%{opacity:0} 4%,94%{opacity:1} 98%,100%{opacity:0} }
-    @keyframes k2 { 0%,9%{opacity:0} 11%,94%{opacity:1} 98%,100%{opacity:0} }
-    @keyframes k3 { 0%,16%{opacity:0} 18%,94%{opacity:1} 98%,100%{opacity:0} }
-    @keyframes k4 { 0%,23%{opacity:0} 25%,94%{opacity:1} 98%,100%{opacity:0} }
-    @keyframes k5 { 0%,32%{opacity:0} 34%,94%{opacity:1} 98%,100%{opacity:0} }
-    @keyframes k6 { 0%,39%{opacity:0} 41%,94%{opacity:1} 98%,100%{opacity:0} }
-    @keyframes k7 { 0%,46%{opacity:0} 48%,94%{opacity:1} 98%,100%{opacity:0} }
-    @keyframes k8 { 0%,53%{opacity:0} 55%,94%{opacity:1} 98%,100%{opacity:0} }
+    @keyframes k2 { 0%,10.5%{opacity:0} 12.5%,94%{opacity:1} 98%,100%{opacity:0} }
+    @keyframes k3 { 0%,19%{opacity:0} 21%,94%{opacity:1} 98%,100%{opacity:0} }
+    @keyframes k4 { 0%,27.5%{opacity:0} 29.5%,94%{opacity:1} 98%,100%{opacity:0} }
+    @keyframes k5 { 0%,36%{opacity:0} 38%,94%{opacity:1} 98%,100%{opacity:0} }
+    @keyframes k6 { 0%,44.5%{opacity:0} 46.5%,94%{opacity:1} 98%,100%{opacity:0} }
+    @keyframes k7 { 0%,53%{opacity:0} 55%,94%{opacity:1} 98%,100%{opacity:0} }
+    @keyframes k8 { 0%,61.5%{opacity:0} 63.5%,94%{opacity:1} 98%,100%{opacity:0} }
+    @keyframes k9 { 0%,70%{opacity:0} 72%,94%{opacity:1} 98%,100%{opacity:0} }
+    @keyframes k10 { 0%,78.5%{opacity:0} 80.5%,94%{opacity:1} 98%,100%{opacity:0} }
   </style>
-  <rect width="680" height="252" rx="12" fill="#0F172A"/>
+  <rect width="680" height="304" rx="12" fill="#0F172A"/>
   <circle cx="24" cy="24" r="6" fill="#F87171"/><circle cx="46" cy="24" r="6" fill="#FBBF24"/><circle cx="68" cy="24" r="6" fill="#34D399"/>
 
   <text x="24" y="62" class="l l1"><tspan class="dim">&gt;</tspan> /ui-review http://localhost:3000</text>
-  <text x="24" y="88" class="l l2"><tspan class="grn">✓</tspan> mobile 360x800 <tspan class="dim">— detect + screenshot</tspan> <tspan class="red">2 issues</tspan></text>
-  <text x="24" y="110" class="l l3"><tspan class="grn">✓</tspan> tablet 768x1024 <tspan class="red">2 issues</tspan></text>
-  <text x="24" y="132" class="l l4"><tspan class="grn">✓</tspan> laptop 1366x768 <tspan class="grn">clean</tspan>  <tspan class="grn">✓</tspan> desktop 1920x1080 <tspan class="grn">clean</tspan></text>
-  <text x="24" y="162" class="l l5"><tspan class="red">[broken]</tspan> div.hero <tspan class="dim">— fixed 1200px width forces horizontal scroll</tspan></text>
-  <text x="24" y="184" class="l l6"><tspan class="dim">         ↳ mapped to</tspan> <tspan class="cyn">src/components/Hero.css:12</tspan> <tspan class="dim">· fix: max-width:100%</tspan></text>
-  <text x="24" y="206" class="l l7"><tspan class="yel">[degraded]</tspan> button.icon-btn <tspan class="dim">— 18x18px tap target (WCAG 2.5.8)</tspan></text>
-  <text x="24" y="232" class="l l8"><tspan class="grn">→</tspan> report written to <tspan class="cyn">.ui-review/root/REPORT.md</tspan></text>
+  <text x="24" y="88" class="l l2"><tspan class="grn">✓</tspan> 6 widths <tspan class="dim">× light + dark — 360 · 768 · 1024 · 1280 · 1366 · 1920</tspan></text>
+  <text x="24" y="110" class="l l3"><tspan class="grn">✓</tspan> mobile 360 <tspan class="red">3 issues</tspan>  <tspan class="grn">✓</tspan> tablet-l 1024 <tspan class="red">2 issues</tspan></text>
+  <text x="24" y="132" class="l l4"><tspan class="grn">✓</tspan> laptop-s 1280 <tspan class="red">1 issue</tspan>   <tspan class="grn">✓</tspan> laptop, desktop <tspan class="grn">clean</tspan></text>
+  <text x="24" y="164" class="l l5"><tspan class="red">[broken]</tspan> div.month-grid <tspan class="dim">— scrolls inside its panel, 312px hidden</tspan></text>
+  <text x="24" y="186" class="l l6"><tspan class="dim">         ↳ mapped to</tspan> <tspan class="cyn">src/components/MonthGrid.css:41</tspan> <tspan class="dim">· fix: min-width:0</tspan></text>
+  <text x="24" y="208" class="l l7"><tspan class="yel">[degraded]</tspan> tbody.devices <tspan class="dim">— exactly 50 rows, no pager: data capped?</tspan></text>
+  <text x="24" y="230" class="l l8"><tspan class="yel">[degraded]</tspan> table.devices <tspan class="dim">— 60 rows, header not sticky, no search</tspan></text>
+  <text x="24" y="252" class="l l9"><tspan class="dim">[polish]</tspan> button.row-action <tspan class="dim">— 32px target: check on touch</tspan></text>
+  <text x="24" y="280" class="l l10"><tspan class="grn">→</tspan> report written to <tspan class="cyn">.ui-review/root/REPORT.md</tspan></text>
 </svg>

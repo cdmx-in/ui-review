@@ -63,6 +63,17 @@
   <!-- textSpill: text wider than its own overflow:visible box spills past it -->
   <div id="spill" style="width:100px;white-space:nowrap">This text is far wider than its box and spills out</div>
 
+  <!-- scrollBoxes: a scroll box whose content is wider than it (hidden px reported);
+       truncatedText: ellipsis leaving <40% of the text; touchCheck: 32px passes
+       WCAG's 24px but is under the 44px touch guideline -->
+  <div id="scrollbox" style="width:120px;overflow-x:auto"><div style="width:400px;height:20px;background:#ccd"></div></div>
+  <div id="trunc-squeezed" style="width:20px;overflow:hidden;white-space:nowrap;text-overflow:ellipsis">Device name squeezed to almost nothing</div>
+  <button id="touch-32" style="height:32px;width:140px;white-space:nowrap">Edit settings</button>
+
+  <!-- longLists: 25 rows and no pager; a table of exactly 10 rows (page-size count) and no pager -->
+  <section><ul id="long-list"></ul></section>
+  <section><table><tbody id="round-table"></tbody></table></section>
+
   <!-- shadow DOM piercing: small text inside an open shadow root -->
   <div id="shadow-host"></div>
 
@@ -70,7 +81,7 @@
   <div id="stickybar" style="position:fixed;left:0;bottom:0;width:100%;height:120px;background:#0002"></div>
 
   <!-- negative controls: must NOT appear in any finding -->
-  <div id="neg-ellipsis" style="width:120px;overflow:hidden;white-space:nowrap;text-overflow:ellipsis">Truncated correctly with an ellipsis marker</div>
+  <div id="neg-ellipsis" style="width:220px;overflow:hidden;white-space:nowrap;text-overflow:ellipsis">Truncated correctly with an ellipsis marker</div>
   <div id="neg-scroll" style="width:120px;height:40px;overflow:auto">Scrollable container whose content is allowed to overflow because the user can scroll it</div>
   <p>Prose with an <a id="neg-inline-link" href="#">inline link</a> in a sentence.</p>
   <button id="neg-iconbtn" style="height:44px;width:200px;white-space:nowrap">Save changes</button>
@@ -88,12 +99,31 @@
        the page, so they must not be blamed for the horizontal scroll -->
   <a id="neg-offscreen" href="#wide" style="position:absolute;left:-9999px;display:block;width:200px;height:30px">Skip to content</a>
   <div style="width:150px;overflow:hidden"><div id="neg-track" style="width:3000px;height:20px;background:#ddd"></div></div>
+  <!-- paged list, short list, and a long nav menu must NOT be flagged -->
+  <section><input type="search" placeholder="Search rows" style="height:30px"><ul id="neg-paged-list"></ul><nav class="pagination"><a href="#">Prev</a> <a href="#">1</a> <a href="#">Next</a></nav></section>
+  <!-- paged but no search/filter (noFilter only); filterable but no pager (longLists only) -->
+  <section><ul id="paged-nofilter"></ul><nav class="pagination"><a href="#">Prev</a> <a href="#">1</a> <a href="#">Next</a></nav></section>
+  <section><input type="search" placeholder="Filter rows" style="height:30px"><ul id="filt-list"></ul></section>
+  <section><ul id="neg-short-list"><li>one</li><li>two</li><li>three</li></ul></section>
+  <nav><ul id="neg-nav-list"></ul></nav>
+  <!-- scroll box whose content fits; a fixed bar over flowing text (scroll-dependent,
+       not an overlap); a sr-only variant that is clipped but not 1x1 -->
+  <div id="neg-scroll-fit" style="width:300px;overflow-x:auto"><div style="width:100px;height:10px"></div></div>
+  <div id="neg-fixed-bar" style="position:fixed;top:0;left:0;width:200px;height:60px;background:#fff;z-index:2">Pinned bar text</div>
+  <button id="neg-sr-clip" style="position:absolute;width:10px;height:10px;clip:rect(0,0,0,0)">x</button>
   <!-- visually-hidden pattern (skip link + icon-button label): 1x1, clipped by design -->
   <style>.sr{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}</style>
   <a id="neg-skiplink" class="sr" href="#wide">Skip to main content</a>
   <button style="height:44px;width:44px"><span id="neg-sronly" class="sr">Close dialog</span>×</button>
 
   <script>
+    const rowsHtml = (n) => Array.from({ length: n }, (_, i) => `<li style="height:30px">Row ${i}</li>`).join("");
+    document.getElementById("long-list").innerHTML = rowsHtml(25);
+    document.getElementById("neg-paged-list").innerHTML = rowsHtml(25);
+    document.getElementById("paged-nofilter").innerHTML = rowsHtml(25);
+    document.getElementById("filt-list").innerHTML = rowsHtml(25);
+    document.getElementById("neg-nav-list").innerHTML = rowsHtml(25);
+    document.getElementById("round-table").innerHTML = Array.from({ length: 10 }, (_, i) => `<tr style="height:30px"><td>Row ${i}</td></tr>`).join("");
     document.getElementById("shadow-host").attachShadow({ mode: "open" }).innerHTML =
       '<span id="shadow-small" style="font-size:9px">shadow small text</span>';
   </script>

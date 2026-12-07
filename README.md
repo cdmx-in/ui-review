@@ -18,7 +18,7 @@
 
 A [Claude Code](https://claude.com/claude-code) skill that reviews any web page or app for UI/UX defects using the [agent-browser](https://github.com/vercel-labs/agent-browser) CLI.
 
-It checks every common breakpoint (mobile 360, tablet 768, laptop 1366, desktop 1920) for:
+It checks every common breakpoint (mobile 360, tablet 768, 1024, 1280, laptop 1366, desktop 1920) in light and dark for:
 
 - Text overflow, clipping, and truncation without ellipsis
 - Awkward wrapping (multi-line buttons, orphan words)
@@ -34,6 +34,9 @@ It checks every common breakpoint (mobile 360, tablet 768, laptop 1366, desktop 
 - Beautified dropdowns (select2, chosen, react-select, MUI/antd, autocomplete, native): menus clipped inside modals/tables, pushed off-screen, empty, clipped options, truncated selected values
 - Label casing: status pills, badges, chips and `<option>`s must start with a capital or be ALL CAPS (judged on rendered text, after `text-transform`)
 - Text spilling out of its own box, and pages that hide sideways overflow with `overflow-x:hidden`
+- Long lists/tables with no pagination, including ones capped at a round page size that silently hide data; long lists with no search/filter; tall tables whose header isn't sticky (or is, but inertly)
+- Scroll boxes whose content is wider than the box (month grids, boards), with the hidden pixels counted — page-level scroll checks miss these
+- Ellipsis truncation that leaves under ~40% of the text (a name squeezed to "…"), and 24–43px targets reported as "check on touch" (headless Chrome applies no touch rules)
 
 Programmatic checks run in-page via `eval`; screenshots are then visually inspected by the model for things JS can't judge (misalignment, bad truncation, contrast). When reviewing a local dev server with the source code present, findings are mapped back to `file:line` and can be fixed in place.
 
@@ -96,10 +99,21 @@ or just say "review the UI", "check responsiveness of my app", "find layout bugs
 
 | Mode | Invoke | What it does |
 |---|---|---|
-| **Standard** | `/ui-review [url]` | Sweep 4 breakpoints: in-page defect detection + full-page screenshots + console/network errors, then visual inspection. Writes `.ui-review/<page>/REPORT.md`. |
+| **Standard** | `/ui-review [url]` | Sweep 6 breakpoints: in-page defect detection + full-page screenshots + console/network errors, then visual inspection. Writes `.ui-review/<page>/REPORT.md`. |
 | **Baseline** | `/ui-review baseline [url]` | Store per-breakpoint screenshots + defect JSON in `.ui-review/` (commit it). Known defects go in `KNOWN.md` so they aren't re-reported. |
 | **Compare** | `/ui-review [url]` (baseline exists) | Pixel-diff + JSON-diff against the baseline; only inspects breakpoints that changed. Reports regressed / fixed / unchanged. |
 | **Thorough** | `/ui-review thorough [url]` | Standard sweep + deep scenario packs: interaction/state QA, content & i18n stress injection, rendering environments. |
+
+### 🔁 Many pages, light and dark, one screen of output
+
+```bash
+node skills/ui-review/scripts/sweep.mjs http://localhost:3000/ http://localhost:3000/devices
+#   scrollBoxes            x2   1024 1280            div.month-grid
+#   horizontalScroll       x1   360 768 1024(dark)   div.hero
+#   touchCheck             x9   360 768 1024         button.row-action
+```
+
+Runs every page at all 6 widths in light and dark and prints one line per page and category (`1024(dark)` = dark only), plus a screenshot per capture and a raw `sweep.json`. Behind a login? [`references/auth.md`](skills/ui-review/references/auth.md) covers a named session with credentials read from the env file (never echoed) and a dev-server proxy to the live backend, so you can review each fix without deploying.
 
 ### 📋 Example output
 
@@ -113,14 +127,14 @@ Nothing here is Claude-specific: the skill is a standard [SKILL.md](https://gith
 
 - **`agent-browser: command not found`** — `npm i -g agent-browser && agent-browser install` (downloads Chrome for Testing on first run). Diagnose anything else with `agent-browser doctor`.
 - **`a11y` or `vitals` returns `{"error":"Unknown command...","success":false}` or generic help** — your agent-browser build predates that command. These steps are optional; the skill skips them. `agent-browser upgrade` to get them.
-- **Screenshots are blank / page never loads** — the target is probably behind auth. Log in once with `agent-browser auth save` or reuse cookies via `agent-browser state save/load`.
+- **Screenshots are blank / page never loads** — the target is probably behind auth. Log in once in your own session with credentials read from the env file (recipe: `references/auth.md`), or reuse cookies via `agent-browser state save/load`.
 - **Windows** — commands run fine from PowerShell or Git Bash; the skill uses forward-slash paths throughout.
 
 ## 📁 Layout
 
 ```
 skills/ui-review/SKILL.md      # the skill definition Claude Code follows
-skills/ui-review/scripts/      # in-page detectors (page + open dropdown menus) + selftest + report validator
+skills/ui-review/scripts/      # in-page detectors (page + open dropdown menus), theme x width sweep, dense-data mock, selftest, report validator
 skills/ui-review/references/   # regression/component modes, CI recipe, thorough-mode scenario packs
 .claude-plugin/                # plugin + marketplace manifests
 ```

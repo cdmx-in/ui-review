@@ -83,6 +83,25 @@ const t=document.body.innerText;
   epoch:t.match(/\b19(69|70)\b/g)})              // new Date(0) leaks
 ```
 
+## Dense data without touching the backend
+
+To see 40 rows with long names on a page whose real data is sparse, inflate
+the JSON the page already fetches — in the browser only, GETs only, nothing
+sent to or stored in the backend. `scripts/dense-data.js` wraps `fetch`:
+edit its `MATCH` (API URLs), `N` (rows) and `KEY` (which string fields get a
+long tail; ids, enums and dates are left alone so status badges still render).
+It must be registered by the command that launches the browser:
+
+```bash
+agent-browser close
+agent-browser --init-script <abs path>/scripts/dense-data.js open <url>
+```
+
+It patches `fetch` only. For XHR/axios apps, stub the endpoint with
+`network route "<url>" --body '<json>'` (older agent-browser builds ignore the
+route — check the page actually changed) or serve a stub behind the dev-server
+proxy ([auth.md](auth.md)). Mock the widest realistic row, not just more rows.
+
 ## List-size extremes
 
 - **0 items**: route the API to `[]` (see interaction.md) — expect a designed empty state.
@@ -93,6 +112,15 @@ const row=document.querySelector('tbody tr');const t0=performance.now();
 for(let i=0;i<1000;i++)row.parentNode.appendChild(row.cloneNode(true));
 ({ms:performance.now()-t0,height:document.body.scrollHeight})
 ```
+- **Missing pagination**: `longLists` in detect.js lists unpaged lists. Confirm by
+  scrolling to the end and checking the count grows (infinite scroll) or a pager
+  appears; compare the row count to the data's real size (API `total`/`count`) —
+  exactly 10/20/25/50/100 rows and no pager = silently capped data.
+- **Missing search/filter**: `noFilter` lists ≥20-row lists with no search or filter
+  nearby. Before reporting, check for a header/global search that scopes to this list.
+- **Sticky header**: tables report `noStickyHeader` / `stickyHeaderInert`. Confirm by
+  scrolling the table (or its box) a screen down and screenshotting: column titles
+  should still be visible.
 - **Pagination boundaries**: `?page=9999`, `?page=0`, `?page=-1` — expect graceful clamp,
   not blank/error.
 

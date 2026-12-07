@@ -13,8 +13,13 @@ SKILL.md; this table gives the default and the usual false positives to drop.
 | `horizontalScrollLocked` | it would scroll sideways but `overflow-x:hidden` on html/body hides the bar, so content past the edge is **unreachable** | broken | — |
 | `clippedText` | text cut off with no ellipsis | broken if meaning is lost, else degraded | purely decorative text |
 | `textSpill` | text wider than its own box, overflowing onto neighbours (long email/URL/ID in a narrow card or table cell; `table` names the table) | degraded; broken if it covers other text | marquee/ticker or deliberate text-indent tricks |
-| `overlaps` | two text elements share >30% of the smaller one's area | broken | intentional layered art |
+| `overlaps` | two text elements share >30% of the smaller one's area. A fixed/sticky bar against scrolling content is **not** reported (scroll-dependent — see `fixedOverlays` and the screenshots); neither are skip links parked off-screen or sr-only text | broken | intentional layered art |
+| `scrollBoxes` | `overflow-x:auto/scroll` element whose content is wider than its box; `hidden` = unseen px, `table:true` = also in `tables` as `scrollWrapped` | degraded if the hidden part is data the user needs (calendar days, board columns); polish for a table with a scroll cue | carousels / tab strips built to scroll, code blocks |
+| `truncatedText` | `text-overflow:ellipsis` element showing under ~40% of its text (`visible` vs `full` px) — a squeezed layout, not tidy truncation | degraded; broken if the cut part is the meaningful part (a name down to "…") | a deliberately narrow column with a tooltip |
+| `longLists` | a list/table body with ≥20 repeated rows, or a page-size count (10/15/20/25/50/100, `round:true`), and no pagination / load-more / "1–10 of 237" nearby | degraded when `round` (data is probably silently capped); polish otherwise | virtualized or infinite-scroll lists (scroll to the end and watch the row count grow); lists that are genuinely that long by design. Not seen: div "tables" without ARIA roles |
+| `noFilter` | a list/table body with ≥20 repeated rows and no search/filter input or Filter/Search button within ~5 ancestors (paged or not) | polish; degraded if rows are records people must look up (devices, orders, users) | a list that is a feed/log read in order; a page-level search in the header that does filter this list |
 | `tinyTapTargets` | interactive target under 24px (WCAG 2.5.8) | degraded | desktop breakpoints — only count on mobile/tablet |
+| `touchCheck` | target 24–43px: passes WCAG 2.5.8 but under the 44px touch guideline. Headless Chrome applies no touch rules (`pointerCoarse:false`), so the real target size on a phone is unknown | polish, reported as **"check on touch"** | desktop breakpoints; anything the real touch CSS enlarges |
 | `smallText` | font under 12px | polish | desktop breakpoints |
 | `brokenImages` | image failed to load | degraded (broken if it is key content) | tracking pixels |
 | `distortedImages` | `object-fit: fill` with a >3% aspect mismatch | degraded | — |
@@ -40,6 +45,8 @@ breakpoint):
 | `escapesContainer` | fits the screen but pokes out of its card/panel | degraded |
 | `cellSpill` | cell text spills over the next cell (`cells`, `maxPx`; usually `table-layout:fixed` plus an unbroken string) | degraded; broken if it hides data |
 | `crushedColumn` | a text-only cell wraps to ~1–3 characters per line | degraded |
+| `noStickyHeader` | a table with ≥10 body rows taller than the view (window, or the scroll box it sits in) whose header cells aren't `position:sticky` with a `top` — column titles scroll away | polish; degraded for wide data tables (10+ columns) | a table whose header repeats per section; short tables at big viewports (the check is per breakpoint) |
+| `stickyHeaderInert` | the header is sticky but an `overflow` ancestor (usually an `overflow-x:auto` wrapper) never scrolls vertically, so the sticky never engages | degraded | — |
 | `denseColumns` | 4+ columns averaging under 48px each | degraded |
 
 Only real `<table>` and `role=table|grid` are seen; div/CSS-grid "tables" without

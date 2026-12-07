@@ -1,5 +1,49 @@
 # Changelog
 
+## 1.5.0 — 2026-12-07
+
+Fixes and additions from a field run on an app with a sidebar, a month grid and
+a fixed dock.
+
+- **`scrollBoxes`**: any `overflow-x:auto/scroll` element whose content is wider
+  than its box, with the hidden pixels printed. The page-level
+  `horizontalScroll` stays false for these, so a month grid scrolling inside its
+  panel used to pass clean.
+- **Widths 1024 (`tablet-l`) and 1280 (`laptop-s`)** added — where sidebar-plus-grid
+  layouts break. Recipe to also test just above the CSS's own breakpoints.
+  Report/validator accept the new breakpoint names; pre-1.5.0 baselines report
+  the two new widths as "no baseline" instead of diffing.
+- **`truncatedText`**: an ellipsis element showing under ~40% of its text (a
+  device name squeezed to 1px).
+- **Less noise**: `overlaps` ignores fixed/sticky-bar vs content pairs and
+  off-screen/sr-only text; `visible()` now also drops `clip:rect(0,0,0,0)` /
+  `clip-path:inset(50%)` boxes that aren't 1x1 and anything parked past the
+  page's top/left edge (skip links).
+- **`touchCheck` + `pointerCoarse`**: 24–43px targets are listed separately from
+  `tinyTapTargets` (<24px) and reported as "check on touch"; docs now say
+  headless Chrome never applies touch rules, even after `set device`.
+- **`scripts/sweep.mjs`**: pages × widths × light/dark in one command, one-screen
+  summary (`1024(dark)` = dark only), raw `sweep.json`, a screenshot per capture.
+- **`references/auth.md`**: named session, credentials read from the env file
+  inside the same command (never echoed), and a dev-server proxy to the live
+  backend so each fix is reviewed without deploying.
+- **`longLists`**: lists/tables with ≥20 repeated rows (or an exact page-size
+  count, marked `round`) and no pager, load-more or "1–10 of N" text nearby —
+  the silently-capped-data case. Nav menus, selects and paged lists are ignored.
+- **`noFilter`**: lists/tables with ≥20 rows and no search/filter input or
+  Filter/Search button nearby, whether paged or not.
+- **`tables`: `noStickyHeader` / `stickyHeaderInert`**: a table taller than its
+  view whose column titles scroll away, or whose `position:sticky` header sits in
+  an `overflow-x:auto` wrapper that never scrolls vertically (inert).
+- **Docs**: screenshots on fixed-dock/inner-scroller layouts (step the real
+  scroller, don't `--full`); axe `incomplete` contrast results are not passes;
+  `scripts/dense-data.js` inflates fetched JSON in the browser to test dense
+  data without touching the backend. `network route --body` did not intercept on
+  agent-browser 0.27.0 — documented rather than relied on.
+- Self-test: seeded `scrollBoxes`, `truncatedText`, `touchCheck`, and negative
+  controls for a fixed bar over text, a clipped non-1x1 sr-only button and a
+  scroll box that fits; plus a dark-only overflow fixture for `sweep.mjs`.
+
 ## 1.4.0 — 2026-12-06
 
 Responsiveness, dropdown and label-casing checks.
