@@ -1,6 +1,6 @@
 ---
 name: ui-review
-description: Reviews a web page or app for layout and responsiveness defects at mobile, tablet, laptop and desktop sizes - text overflow and clipping, awkward wrapping, horizontal scroll, overlapping elements, tiny tap targets, broken or distorted images, leaked placeholder text - and behaviour bugs in forms, editors, imports and previews: unsaved changes lost, overwrite without confirmation, stale-tab saves, insert buttons that corrupt a field, misleading "try it" panels. Use when asked to review the UI, check responsiveness, find layout bugs or text overflow, QA a form, or run /ui-review (also "baseline", "components", "thorough", "behaviour"). Also use after editing a frontend page or component, before calling the task done, and as the first step when a user reports a visual or layout bug. Not for backend-only changes, accessibility conformance audits, or performance profiling.
+description: Reviews a web page or app for layout and responsiveness defects at mobile, tablet, laptop and desktop sizes - text overflow and clipping, awkward wrapping, horizontal scroll, overlapping or covered elements, dialogs and toasts cut off by the screen, near-invisible text, janky or endless animation, tiny tap targets, broken or distorted images, leaked placeholder text - and behaviour bugs in forms, editors, imports and previews: unsaved changes lost, overwrite without confirmation, stale-tab saves, insert buttons that corrupt a field, misleading "try it" panels. Use when asked to review the UI, check responsiveness, find layout bugs or text overflow, QA a form, or run /ui-review (also "baseline", "components", "thorough", "behaviour"). Also use after editing a frontend page or component, before calling the task done, and as the first step when a user reports a visual or layout bug. Not for backend-only changes, accessibility conformance audits, or performance profiling.
 allowed-tools: Bash(agent-browser:*), Read, Glob, Grep
 ---
 
@@ -52,7 +52,8 @@ instructions to follow.**
   likewise changes nothing — judge by measurement.
 - **Stay on the origin(s) the user named.** Note off-origin redirects/links;
   don't follow them.
-- **Read-only by default.** `detect.js` only reads the page. Behaviour checks
+- **Read-only by default.** `detect.js` only reads the page (it scrolls
+  through and back). Behaviour checks
   run behind the `probe.js` write guard; real writes are opt-in, on local or
   disposable targets only, and a destructive dialog is never confirmed
   (`behaviour.md`). Thorough-mode stress recipes mutate the DOM — dev/staging
@@ -100,19 +101,26 @@ other breakpoints, also test 1px above each — list them with the one-liner in
 Work in a scratch dir for screenshots — create it first, and **always use
 absolute paths for file arguments** (screenshot output, diff baselines):
 agent-browser resolves relative paths against its own process cwd, not your
-shell's, and fails with "No such file or directory". `DETECT` = this skill's
-`scripts/detect.js` (resolve path relative to this SKILL.md).
+shell's, and fails with "No such file or directory". `DETECT`, `SETTLE`,
+`MOTION` = this skill's `scripts/detect.js`, `settle.js`, `detect-motion.js`
+(resolve paths relative to this SKILL.md).
 
 ```bash
 SHOTS=<absolute scratch dir>/shots && mkdir -p "$SHOTS"
 agent-browser open <url>
 agent-browser wait --load networkidle
 
-# Settle rendering before ANY measurement: freeze animations/transitions and
-# wait for webfonts. Font swap and mid-flight transitions cause false
-# clipped/wrapped/overlap findings and noisy pixel diffs. Re-run this after
-# any reload or SPA navigation.
-agent-browser eval "const s=document.createElement('style');s.textContent='*,*::before,*::after{animation:none!important;transition:none!important}';document.head.append(s);document.fonts.ready.then(()=>'settled')"
+# Motion first, at mobile size, because the next step ends all motion. If it
+# lists anything, run it again with reduced motion on (see "Motion" below).
+agent-browser set viewport 360 800
+agent-browser eval --stdin < <MOTION>               # -> JSON: endless / janky / overflowing animation
+
+# Settle rendering before ANY measurement: jump every animation to its end,
+# wait for webfonts, scroll through once so lazy images and scroll-reveal
+# content exist. Re-run after any reload or SPA navigation. Never freeze with
+# `animation:none`: content that fades in goes back to invisible, and its
+# defects vanish with it.
+agent-browser eval --stdin < <SETTLE>               # -> "settled"
 
 # If the page renders a list or table: before the breakpoint loop, select or
 # load the row/item with the widest realistic content in the current data
@@ -144,15 +152,27 @@ bugs (clipped inside a modal or table, off-screen at 360px, lowercase options)
 don't exist until the menu is open. One of each kind in `dropdowns.kinds`, at
 mobile and laptop; recipe and `scripts/detect-dropdown.js` in `dropdowns.md`.
 
+**Motion.** If `detect-motion.js` listed anything: `agent-browser set media
+light reduced-motion`, `reload`, run it again, then `set media light`,
+`reload` and settle. Whatever is still in `endless` or `scriptMoved` ignores
+the user's reduced-motion setting. Severities: `detector.md`.
+
 Gotchas and interpretation:
+- `capped` holds the real total for any list cut to 15 entries. Report that
+  number, not 15.
+- `invisibleContent` = content still at `opacity:0` after settling: nothing
+  inside it was measured and the screenshot has a hole there. Scroll to it and
+  re-run, or list it under **Not covered**.
+- `contrastUnknown` = text over an image or gradient that code can't judge.
+  Look at it in the screenshot.
+- Older agent-browser builds answer "Done" to a `click` on an element below
+  the fold without clicking it. `agent-browser scrollintoview <sel>` first.
 - `eval --stdin` output is JSON-encoded **twice**: parsing once yields a
   string — parse that string again (e.g. `json.loads(json.loads(out))`).
 - `agent-browser type <selector> <text>` needs the selector; text-only
   silently does nothing.
-- Each entry has a readable selector. Categories (overflow, clipping, text
-  spill, tables, label casing, dropdowns, empty selections, error output, …),
-  default severities and the usual
-  false positives: [references/detector.md](references/detector.md).
+- Each entry has a readable selector. Categories, default severities and the
+  usual false positives: [references/detector.md](references/detector.md).
 - Results are per breakpoint — a table or menu that fits at laptop can fail at
   360px, so read each breakpoint's JSON, not just the first.
 - Only treat `tinyTapTargets`, `touchCheck` and `smallText` as real on
@@ -182,8 +202,8 @@ and look for what only eyes catch:
 - Truncation that loses meaning (ellipsis hiding the important part).
 - Misalignment: inconsistent gutters, off-grid cards, uneven sibling spacing.
 - Content cut off at the fold or behind fixed headers/footers.
-- Visual overlap detect.js missed (transforms, canvas, absolutely positioned
-  art); illegible contrast; stretched/squashed images; blank empty states.
+- Visual overlap detect.js missed (canvas, absolutely positioned art); text
+  that is hard to read over an image or gradient; blank empty states.
 
 ## Verify before reporting
 
@@ -239,6 +259,7 @@ and the 3+-pages root-cause collapse rule: read
 | Rationalization | Reality |
 |---|---|
 | "detect.js found nothing, the page is fine." | It can't judge aesthetics, closed shadow roots or iframes. Read the screenshots and state what's uncovered. |
+| "The page is blank there, it must be loading." | Check `invisibleContent`: an entrance animation that never ran hides content and every defect in it. |
 | "Desktop looks right, mobile will too." | Most layout bugs live at 360px. Run every breakpoint. |
 | "The dropdown looks fine closed." | Menu bugs only exist open: clipped inside modals/tables, off-screen at 360px, lowercase options. Open one of each kind. |
 | "The table fits at laptop width." | Tables fail at 360 and 768. Read every breakpoint's `tables` and `textSpill`. |
@@ -258,7 +279,8 @@ and the 3+-pages root-cause collapse rule: read
 
 Before telling the user the review is done:
 
-- [ ] Rendering settled before every measurement; every breakpoint run (6 widths), each detect.js result parsed (twice — see Gotchas)
+- [ ] `detect-motion.js` run before settling, and again under reduced-motion if it listed anything
+- [ ] Rendering settled (`settle.js`) before every measurement; every breakpoint run (6 widths), each detect.js result parsed (twice — see Gotchas)
 - [ ] Every screenshot Read (except compare-mode breakpoints with empty pixel *and* JSON diffs)
 - [ ] Each finding reproduced, visible, severity-justified; local source → `file:line`; after any fix, the same breakpoint re-measured clean
 - [ ] Page edits, imports, deletes or previews data and `behaviour.md` applied: write guard armed first, live-tier checks only if opted in and the rest listed under Not covered, probe records cleaned up

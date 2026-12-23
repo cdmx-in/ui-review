@@ -37,9 +37,12 @@ node <skill>/scripts/sweep.mjs --out "$SHOTS" http://localhost:3000/ http://loca
 #   horizontalScroll       x1   360 768 1024(dark)   div.hero
 #   scrollBoxes            x2   1024 1280            div.month-grid
 #   touchCheck             x9   360 768 1024         button.row-action
+#   ignoresReducedMotion   x1   motion               div.hero-marquee
 ```
 
-`1024(dark)` = only in dark mode; a bare width = both themes. Options:
+`1024(dark)` = only in dark mode; a bare width = both themes; `motion` = from
+`detect-motion.js`, which runs once per page at the first width, with and
+without reduced-motion. Counts are real totals, not capped at 15. Options:
 `--widths 360,1280`, `--themes dark`, `--full` (full-page shots), `--no-shots`.
 It runs in the current agent-browser session, so log in first
 ([auth.md](auth.md)). It writes `sweep.json` (every raw result) and one

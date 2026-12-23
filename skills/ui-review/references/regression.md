@@ -23,6 +23,10 @@ Do the visual inspection once here — a baseline with known defects should have
 them listed in `.ui-review/<page-slug>/KNOWN.md` so later runs don't re-report
 them.
 
+Baselines saved before 1.7.0 were frozen in a way that hid content that fades
+or scrolls in, so on animated pages the first compare shows that content as
+new. That is not a regression: refresh the baseline once.
+
 Baselines saved before 1.5.0 hold four breakpoints (no `tablet-l`, `laptop-s`).
 For a breakpoint with no stored pair, don't diff: review it fresh, list it as
 "no baseline for <bp>", and offer to add it to the baseline.

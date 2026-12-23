@@ -7,7 +7,7 @@ import { readFileSync } from "node:fs";
 import assert from "node:assert/strict";
 
 const SEVERITIES = ["broken", "degraded", "polish"];
-const MODES = ["standard", "thorough", "compare", "behaviour"];
+const MODES = ["standard", "thorough", "compare", "behaviour", "components"];
 const BREAKPOINTS = ["mobile", "tablet", "tablet-l", "laptop-s", "laptop", "desktop", "all"];
 
 export function validate(r) {
@@ -39,6 +39,7 @@ if (process.argv[2] === "--self-test") {
   const ok = { url: "http://x", date: "2026-01-01", mode: "standard", counts: { broken: 1, degraded: 0, polish: 0 }, findings: [f] };
   assert.ok(validate(ok).length === 0, "valid report rejected");
   assert.ok(validate({ ...ok, counts: { broken: 0, degraded: 0, polish: 0 } }).length === 1, "count mismatch accepted");
+  for (const mode of MODES) assert.ok(validate({ ...ok, mode }).length === 0, `mode ${mode} rejected`);
   assert.ok(validate({ ...ok, counts: undefined }).length === 3, "missing counts accepted");
   assert.ok(validate({ ...ok, findings: [{ ...f, severity: "bad" }] }).length >= 1, "bad severity accepted");
   assert.ok(validate({}).length > 0, "empty report accepted");

@@ -18,8 +18,12 @@ We aim to acknowledge reports within 3 business days.
 ## Scope notes for users
 
 - `scripts/detect.js` runs inside the page under review via `agent-browser
-  eval`. It only reads layout/style state and returns JSON — it does not
-  transmit data anywhere; nothing leaves your machine.
+  eval`. It scrolls through the page and back, reads layout/style state and
+  returns JSON — it does not transmit data anywhere; nothing leaves your
+  machine. `scripts/detect-motion.js` and `scripts/detect-dropdown.js` only read.
+- `scripts/settle.js` ends the page's animations and scrolls through it once,
+  which can make the page load more of its own content (lazy images, the next
+  part of an endless list).
 - Behaviour checks click and type. `scripts/probe.js` records and drops
   non-GET requests and answers `confirm()` with Cancel while armed; it does not
   cover GET requests with side effects, iframes or workers. Checks that need

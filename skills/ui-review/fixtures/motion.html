@@ -1,0 +1,26 @@
+<!doctype html>
+<!-- detect-motion.js self-test fixture (run at 360x800 before settle.js, then again under
+     reduced-motion). neg-* must never be flagged; #calm must be flagged only without reduced-motion. -->
+<html lang="en"><head><title>motion fixture</title><meta name="viewport" content="width=device-width,initial-scale=1">
+<style>
+  @keyframes slide{from{transform:translateX(100%)}to{transform:none}}
+  @keyframes grow{from{width:50px}to{width:200px}}
+  @keyframes spin{to{transform:rotate(360deg)}}
+  @keyframes blink{50%{opacity:0}}
+  @keyframes drop{from{margin-top:-20px}to{margin-top:0}}
+  div{height:20px;margin:4px 0}
+  #slide{animation:slide 1s linear infinite;background:#ccc}
+  #grow{animation:grow 2s infinite;background:#cdc}
+  #calm{animation:spin 1s linear infinite;width:20px}
+  #strobe{animation:blink .2s infinite}
+  #entrance{animation:drop .1s}
+  #neg-pulse{animation:blink 2s infinite}
+  #neg-still{width:100px}
+  @media (prefers-reduced-motion:reduce){#calm,#slide{animation:none}}
+</style></head>
+<body>
+  <div id="slide">x</div><div id="grow">x</div><div id="calm">x</div><div id="strobe">x</div><div id="entrance">x</div>
+  <div id="neg-pulse">x</div><div id="neg-still">x</div>
+  <div style="position:relative"><div id="js-moved" style="position:absolute;width:20px"><span id="neg-js-child">x</span></div></div>
+  <script>let x = 0; setInterval(() => { x = (x + 3) % 200; document.getElementById("js-moved").style.left = x + "px"; }, 30);</script>
+</body></html>

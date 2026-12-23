@@ -43,6 +43,7 @@ CLI: wait 10–15s after load, then:
 Pair with a forced-500 route: spinner must become an error state, not spin forever.
 
 **Invisible overlay blocking clicks** — closed-but-mounted overlay missing `pointer-events:none`.
+detect.js reports it as `coveredControls`; re-check with this after opening and closing each modal.
 ```js
 [...document.querySelectorAll('button,a[href]')].filter(el=>{const r=el.getBoundingClientRect();
   if(!r.width||!el.offsetParent)return false;

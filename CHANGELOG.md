@@ -1,5 +1,48 @@
 # Changelog
 
+## 1.7.0 — 2026-12-24
+
+Animated content is measured instead of hidden, and the detector catches kinds of
+defect it used to miss: overlays, covered controls, contrast, alignment, motion.
+
+**Fixed**
+
+- **The freeze step hid what it was meant to measure.** `animation:none` sent
+  everything that fades in back to `opacity:0`, so its defects were never
+  reported and screenshots had holes. New `scripts/settle.js` jumps animations to
+  their end and scrolls through the page once, so scroll-reveal content and lazy
+  images (broken ones included) are there. It also works on pages whose content
+  security policy blocks injected styles, and inside shadow roots. Baselines of
+  animated pages need one refresh.
+- **`sweep.mjs` crashed on Windows**, and with it the self-test. URLs with `&` and
+  output paths with spaces work too, and `?tab=a` / `?tab=b` no longer overwrite
+  each other's screenshots.
+- **Lists were cut to 15 without saying so**: `capped` now holds the real totals.
+  `overlaps` no longer stops after 300 text elements.
+- **False positives**: children of a faded-out menu; a checkbox with a large label
+  as a tiny target; overlaps with clipped text, between lines of wrapped links,
+  above tight headings and between separate fixed layers; badges, linked headings
+  and icon-over-label buttons as "wrapped".
+- **`components` mode reports** failed the validator.
+- **Behaviour checks on agent-browser 0.27**: `--init-script` is ignored on a
+  running browser (the recipe now closes it first), and a page's own "unsaved
+  changes" prompt froze the session (`probe.js` swallows it; `leaveGuard()` still
+  measures it).
+
+**Added**
+
+- **detect.js**: `overlayCutOff` (toasts and dialogs past the screen edge),
+  `coveredControls`, `lowContrast` + `contrastUnknown`, `misaligned`,
+  `squashedRound`, `clippedPlaceholder`, `invisibleContent`. `clippedText` sees text
+  cut by a parent card, `textSpill` sees labels leaving their button, `overlaps`
+  sees icons on text, `overflowingMedia` covers iframes and video, and tap-target
+  checks cover tabs, switches and other custom roles.
+- **`scripts/detect-motion.js`**: endless and flashing animation, layout-property
+  animation, sideways scroll while things move, script-driven movement. Run again
+  under reduced-motion it shows what ignores that setting. `sweep.mjs` does both.
+- Self-test: `fixtures/elements.html` and `fixtures/motion.html`, and the parts now
+  run side by side (`selftest.mjs [part]` runs one).
+
 ## 1.6.0 — 2026-12-23
 
 Behaviour bugs a human tester finds by using forms, editors, imports and

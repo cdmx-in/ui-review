@@ -15,6 +15,7 @@ Two tiers. Say in the report which one each check ran in.
 and arm it before touching anything:
 
 ```bash
+agent-browser close                           # older builds ignore --init-script on a running browser
 agent-browser --init-script <PROBE> open <url>
 agent-browser eval "__probe.arm()"            # must answer armed:true, else stop
 ```
@@ -47,7 +48,9 @@ Run every check the page has controls for.
 
 ### 1. Unsaved changes are kept or announced
 Edit one field, do not save, then try every way out:
-- reload/close: `eval "__probe.leaveGuard()"`, `beforeunload:false` = lost silently;
+- reload/close: `eval "__probe.leaveGuard()"`, `beforeunload:false` = lost silently.
+  The probe swallows the browser's own prompt (it would freeze the session), so for any
+  way out that loads a new page this answer is the evidence, not the missing prompt;
 - in-app link (back arrow, breadcrumb, sidebar, Cancel): click it;
 - browser back (arrive through in-app navigation first): `agent-browser back`;
 - closing a dialog or drawer that holds the form (Escape, backdrop click).

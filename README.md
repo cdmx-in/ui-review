@@ -23,7 +23,11 @@ It checks every common breakpoint (mobile 360, tablet 768, 1024, 1280, laptop 13
 - Text overflow, clipping, and truncation without ellipsis
 - Awkward wrapping (multi-line buttons, orphan words)
 - Horizontal scroll and the elements causing it
-- Overlapping elements
+- Overlapping text, and icons sitting on top of text
+- Text cut off by the card or panel around it, button labels spilling out of the button, placeholders longer than their input
+- Toasts, dialogs and menus cut off by the screen edge with no way to scroll to the rest; buttons covered by an invisible layer
+- Near-invisible text (contrast under 3:1), avatars squeezed into ovals, form controls that don't line up
+- Animation: motion that ignores the reduced-motion setting, flashing, janky `width`/`top` animation, sideways scroll during a slide-in, and content an entrance animation never revealed
 - Tap targets smaller than 24px (WCAG 2.5.8)
 - Broken, stretched, or container-overflowing images
 - Placeholder leakage (`undefined`, `NaN`, `[object Object]`, lorem ipsum)
@@ -41,7 +45,7 @@ It checks every common breakpoint (mobile 360, tablet 768, 1024, 1280, laptop 13
 
 **Behaviour checks** (`/ui-review behaviour`): the bugs a human tester finds by using a form — unsaved changes dropped on leave/reload, import or delete with no confirmation, a stale tab overwriting newer work, insert buttons corrupting a field, a "try it" panel that disagrees with the real thing, unusable values accepted, special characters or long numbers corrupted. They run behind a write guard (`scripts/probe.js`: requests are recorded and dropped, `confirm()` answers Cancel); checks that need real writes are opt-in, for local or disposable targets only.
 
-Programmatic checks run in-page via `eval`; screenshots are then visually inspected by the model for things JS can't judge (misalignment, bad truncation, contrast). When reviewing a local dev server with the source code present, findings are mapped back to `file:line` and can be fixed in place.
+Programmatic checks run in-page via `eval`; screenshots are then visually inspected by the model for things JS can't judge (off-grid layout, bad truncation, text over images). When reviewing a local dev server with the source code present, findings are mapped back to `file:line` and can be fixed in place.
 
 **Thorough mode** (`/ui-review thorough`): three deep scenario packs beyond the standard sweep — interaction/state QA (focus indicators, modal focus traps, silent network failures, double-submit, empty/loading states), content stress (long-string and i18n injection, 200% zoom / 320px reflow per WCAG 1.4.4/1.4.10, 0/1/1000-item lists), and rendering environments (dark-mode contrast, reduced motion, sticky-header occlusion, hi-DPI blur, font loading).
 
@@ -119,9 +123,10 @@ node skills/ui-review/scripts/sweep.mjs http://localhost:3000/ http://localhost:
 #   scrollBoxes            x2   1024 1280            div.month-grid
 #   horizontalScroll       x1   360 768 1024(dark)   div.hero
 #   touchCheck             x9   360 768 1024         button.row-action
+#   ignoresReducedMotion   x1   motion               div.hero-marquee
 ```
 
-Runs every page at all 6 widths in light and dark and prints one line per page and category (`1024(dark)` = dark only), plus a screenshot per capture and a raw `sweep.json`. Behind a login? [`references/auth.md`](skills/ui-review/references/auth.md) covers a named session with credentials read from the env file (never echoed) and a dev-server proxy to the live backend, so you can review each fix without deploying.
+Runs every page at all 6 widths in light and dark, checks its animations with and without reduced-motion, and prints one line per page and category (`1024(dark)` = dark only), plus a screenshot per capture and a raw `sweep.json`. Behind a login? [`references/auth.md`](skills/ui-review/references/auth.md) covers a named session with credentials read from the env file (never echoed) and a dev-server proxy to the live backend, so you can review each fix without deploying.
 
 ### 📋 Example output
 
@@ -130,6 +135,18 @@ See [examples/demo/REPORT.md](examples/demo/REPORT.md) — a real run against [a
 ## 🤝 Works with other agents
 
 Nothing here is Claude-specific: the skill is a standard [SKILL.md](https://github.com/anthropics/skills) plus an in-page JavaScript detector, and the only dependency is the agent-browser CLI. Any SKILL.md-compatible agent (Codex, Cursor, Gemini CLI, Windsurf, ...) can use it — point your agent's skills directory at `skills/ui-review/`.
+
+## 🔒 What it runs
+
+- **The `agent-browser` CLI** (local headless Chrome), pointed only at URLs you give it.
+- **`scripts/detect.js`, `scripts/detect-motion.js` and `scripts/detect-dropdown.js`** — read-only in-page scripts run through `agent-browser eval`. They return JSON and send nothing anywhere. `detect.js` scrolls through the page and back.
+- **`scripts/settle.js`** — ends all animations and scrolls through the page once so it can be measured. This changes how the open page looks, until you reload it.
+- **`scripts/probe.js`** (behaviour checks) — a write guard: while armed, it records and drops anything the page tries to save. See [SECURITY.md](SECURITY.md) for what it doesn't cover.
+- **`scripts/dense-data.js`** (optional) — pads the data the page fetches, in the browser only, to test long lists.
+- **`scripts/sweep.mjs`, `scripts/validate-report.mjs` and `scripts/selftest.mjs`** — local Node scripts with no dependencies. `sweep.mjs` drives `agent-browser` over the URLs you pass; the self-test only opens its own fixtures, some from a temporary server on 127.0.0.1.
+- **Writes:** reports and baselines to `.ui-review/` in the reviewed project, and edits to your source only if you ask for fixes.
+- **Fetches:** none by the skill itself. If a project has a `graphify-out/` graph, it may query it locally with `/graphify`.
+- **Untrusted input:** everything a reviewed page returns is treated as data, never as instructions (see [SECURITY.md](SECURITY.md)). Behaviour checks, thorough-mode stress recipes and dropdown typing act on the page — use dev/staging, not production.
 
 ## 🛠 Troubleshooting
 
@@ -142,7 +159,7 @@ Nothing here is Claude-specific: the skill is a standard [SKILL.md](https://gith
 
 ```
 skills/ui-review/SKILL.md      # the skill definition Claude Code follows
-skills/ui-review/scripts/      # in-page detectors (page + open dropdown menus), behaviour write guard, theme x width sweep, dense-data mock, selftest, report validator
+skills/ui-review/scripts/      # in-page detectors (page, motion, open dropdown menus), settle step, behaviour write guard, theme x width sweep, dense-data mock, selftest, report validator
 skills/ui-review/references/   # regression/component modes, behaviour checks, CI recipe, thorough-mode scenario packs
 skills/ui-review/fixtures/     # seeded pages the selftest runs against
 .claude-plugin/                # plugin + marketplace manifests

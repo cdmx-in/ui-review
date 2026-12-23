@@ -1,5 +1,11 @@
 {
   "name": "ui-review",
-  "description": "Automated UI/UX review via agent-browser: overflow, wrapping, responsiveness across breakpoints, form/editor behaviour bugs, with baseline/diff regression mode.",
-  "version": "1.6.0"
+  "description": "Automated UI/UX review via agent-browser: overflow, wrapping, tables, dropdowns, overlays, contrast, motion and form/editor behaviour across breakpoints, with baseline/diff regression mode.",
+  "version": "1.7.0",
+  "author": {
+    "name": "Codemax IT Solutions Pvt. Ltd.",
+    "url": "https://cdmx.in"
+  },
+  "license": "MIT",
+  "repository": "https://github.com/cdmx-in/ui-review"
 }

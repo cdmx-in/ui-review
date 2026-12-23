@@ -98,6 +98,9 @@
   window.confirm = stub("confirm", confirm, false);
   window.prompt = stub("prompt", prompt, null);
   window.alert = stub("alert", alert, undefined);
+  // the real "unsaved changes" prompt freezes older agent-browser builds (even `dialog accept` hangs), so it
+  // never shows. leaveGuard() asks the page's handlers with an untrusted event, which passes through here.
+  addEventListener("beforeunload", (e) => { if (e.isTrusted) e.stopImmediatePropagation(); }, true);
 
   const FIELDS = "textarea,input:not([type]),input[type=text],input[type=url],input[type=email],input[type=search],input[type=number],input[type=tel],[contenteditable=''],[contenteditable=true]";
   const read = (el) => el.value ?? el.innerText;

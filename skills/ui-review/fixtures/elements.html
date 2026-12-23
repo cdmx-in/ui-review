@@ -1,0 +1,112 @@
+<!doctype html>
+<!-- detect.js self-test fixture 2: overlays, covered/misaligned controls, contrast, text cut by its
+     container, content hidden by animation. Run at 360x800, after settle.js. Every id without a
+     neg- prefix is a seeded defect (see scripts/selftest.mjs ELEMENTS); neg-* must never be flagged. -->
+<html lang="en">
+<head><title>detect.js fixture 2</title><meta name="viewport" content="width=device-width,initial-scale=1">
+<style>
+  body{font:16px/1.4 sans-serif;margin:16px;background:#fff;color:#222}
+  section{margin:0 0 24px;position:relative}
+  p{margin:0}
+  .btn{height:44px;padding:0 12px;border:1px solid #888;background:#eee;white-space:nowrap;box-sizing:border-box}
+  .row{display:flex;gap:8px;width:300px}
+  .card{width:200px;height:44px;overflow:hidden;border:1px solid #ccc}
+  .round{width:40px;height:40px;background:#cde;color:#123;display:flex;align-items:center;justify-content:center}
+  @keyframes fade-up{from{opacity:0;transform:translateY(20px)}to{opacity:1;transform:none}}
+  .enter{opacity:0;animation:fade-up .4s ease forwards}
+  .reveal{opacity:0;transition:opacity .4s}.reveal.in{opacity:1}
+</style></head>
+<body>
+  <!-- clippedText: the text is in a child, the fixed-height card around it does the cutting -->
+  <section><div id="cut-card" class="card"><p>Card copy that runs on for several lines and is cut by the fixed-height card around it.</p></div></section>
+  <section><div id="cut-x" style="width:120px;overflow:hidden"><div style="white-space:nowrap">Quarterly revenue by region</div></div></section>
+  <section><div id="neg-scroll-card" class="card" style="overflow:auto"><p>Card copy that runs on for several lines but the card scrolls, so all of it can be read.</p></div></section>
+  <section><div id="neg-clamp" style="width:200px;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden"><p>Clamped copy that runs on for several lines and ends in a proper ellipsis after two.</p></div></section>
+  <section><div id="neg-ellipsis-child" style="width:160px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap"><span>Truncated in the parent with an ellipsis</span></div></section>
+  <section><div id="neg-carousel" style="width:200px;overflow:hidden"><div style="display:flex;width:600px"><div style="flex:0 0 150px;white-space:nowrap">Slide number one</div><div style="flex:0 0 150px;white-space:nowrap">Slide number two</div><div style="flex:0 0 150px;white-space:nowrap">Slide number three</div></div></div></section>
+
+  <!-- textSpill: the label is in a child, so its own box grows with it; the button's doesn't -->
+  <section><button id="spill-btn" class="btn" style="width:80px;padding:0"><span>Save and continue later</span></button></section>
+  <section><button id="spill-flex" class="btn" style="display:flex;align-items:center;width:80px;padding:0"><span>Export everything now</span></button></section>
+  <section><button id="neg-badge" class="btn" style="position:relative"><span>Inbox</span><span style="position:absolute;right:-10px;top:-8px;background:#a00;color:#fff">12</span></button></section>
+
+  <!-- clippedPlaceholder -->
+  <section><input id="ph-cut" placeholder="Search by device name, serial number or owner" style="width:140px;height:44px"></section>
+  <section><input id="neg-ph" placeholder="Search devices" style="width:240px;height:44px"></section>
+
+  <!-- overlaps, icon on text: in a sibling, in its own container, and over a placeholder -->
+  <section style="width:220px"><span id="under-icon">Total amount due today</span><svg style="position:absolute;left:20px;top:0" width="20" height="20"><rect width="20" height="20" fill="#a00"/></svg></section>
+  <section id="own-icon" style="width:220px">Renews automatically soon<svg style="position:absolute;left:30px;top:0" width="20" height="20"><rect width="20" height="20" fill="#a00"/></svg></section>
+  <section><input id="icon-input" placeholder="Search" style="width:200px;height:44px;padding-left:12px"><svg style="position:absolute;left:14px;top:12px" width="20" height="20"><rect width="20" height="20" fill="#a00"/></svg></section>
+  <section><input id="neg-icon-input" placeholder="Search" style="width:200px;height:44px;padding-left:40px"><svg style="position:absolute;left:12px;top:12px" width="20" height="20"><rect width="20" height="20" fill="#a00"/></svg></section>
+  <section id="neg-chevron" style="width:300px">Shipping details<svg style="position:absolute;right:0;top:0" width="20" height="20"><rect width="20" height="20" fill="#a00"/></svg></section>
+  <!-- not an overlap: a link that wraps has a box covering its neighbours, but its lines don't -->
+  <section style="width:230px"><span id="neg-inline-a">Some words first,</span> <a id="neg-inline-b" href="#y">then a link that wraps onto the next line</a> <span id="neg-inline-c">and more after.</span></section>
+  <!-- not an overlap: the hidden lines of a clipped card run "under" the next element -->
+  <section style="margin-bottom:0"><div class="card" id="cut-over"><p id="neg-clipped-tail">Card copy that runs on for several lines, and the hidden ones reach into the next row.</p></div></section>
+  <section><p id="neg-next-row">The next row of the page</p></section>
+
+  <!-- coveredControls: an invisible layer on a button; the usual custom-control tricks are fine -->
+  <section style="height:50px"><button id="covered" class="btn">Place order</button><div id="cover" style="position:absolute;inset:0"></div></section>
+  <section style="height:50px"><button id="neg-upload" class="btn">Upload</button><input type="file" style="position:absolute;inset:0;opacity:0"></section>
+  <section><label id="neg-label" style="display:flex;align-items:center;height:48px;position:relative"><input id="neg-check" type="checkbox"><span style="position:absolute;left:0;top:0;width:30px;height:48px"></span>&nbsp;Accept terms</label></section>
+
+  <!-- tap targets on custom roles; a wrapped tab -->
+  <section><div id="tab-tiny" role="tab" aria-selected="true" style="width:18px;height:18px">T</div></section>
+  <section><div id="tab-wrap" role="tab" aria-selected="true" style="width:80px">Account settings page</div></section>
+
+  <!-- misaligned: input and button differ by a few px; button hangs below its field -->
+  <section class="row"><input id="field-44" style="height:44px;box-sizing:border-box;width:120px"><button id="btn-38" class="btn" style="height:38px">Go</button></section>
+  <section class="row" style="align-items:flex-start"><div><input id="field-a" style="height:44px;box-sizing:border-box;width:120px"></div><button id="btn-low" class="btn" style="margin-top:6px">Add</button></section>
+  <section class="row" style="align-items:flex-end"><div><label for="neg-field">Coupon</label><br><input id="neg-field" style="height:44px;box-sizing:border-box;width:120px"></div><button id="neg-apply" class="btn">Apply</button></section>
+
+  <!-- squashedRound: flex-shrink squeezes the avatar -->
+  <section class="row" style="width:200px"><div id="avatar-pct" class="round" style="border-radius:50%">AB</div><div style="white-space:nowrap">A long user name that squeezes</div></section>
+  <section class="row" style="width:200px"><div id="avatar-px" class="round" style="border-radius:9999px">CD</div><div style="white-space:nowrap">A long user name that squeezes</div></section>
+  <section class="row"><div id="neg-avatar" class="round" style="border-radius:50%;flex-shrink:0">EF</div><span id="neg-pill" style="border-radius:9999px;background:#cde;color:#123;padding:2px 10px;height:24px">12</span></section>
+
+  <!-- lowContrast -->
+  <section><p id="faint" style="color:#ddd">Nearly invisible paragraph</p></section>
+  <section><p id="faint-alpha" style="opacity:.25">Faded by opacity instead of colour</p></section>
+  <section style="background:oklch(0.25 0.05 260);padding:8px"><p id="faint-dark" style="color:#444">Dark text on a dark oklch panel</p></section>
+  <section style="background:#123;padding:8px"><p id="neg-light-on-dark" style="color:#fff">White text on a dark panel</p></section>
+  <section style="height:40px"><img alt="" style="position:absolute;inset:0;width:100%;height:100%;pointer-events:none;object-fit:cover" src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='10'%3E%3Crect width='10' height='10' fill='%23123'/%3E%3C/svg%3E"><p id="neg-on-image" style="position:relative;color:#fff">White text on a photo</p></section>
+  <section><button id="neg-disabled" class="btn" disabled style="color:#ccc">Disabled</button></section>
+
+  <section><label id="neg-disabled-label" style="color:#ccc;display:flex;height:48px;align-items:center"><input type="checkbox" disabled style="width:24px;height:24px">Unavailable</label></section>
+
+  <!-- library patterns that look like defects but aren't: a borderless input whose wrapper draws the box,
+       a wrapped link that is a heading, a tight heading right under small text, a banner over a sticky bar -->
+  <section class="row" style="border:1px solid #888;height:56px;align-items:center;box-sizing:border-box"><input id="neg-mui-input" style="border:0;background:none;height:44px;width:120px"><button id="neg-mui-btn" class="btn" style="height:50px;width:60px">Go</button></section>
+  <section style="width:200px"><h3 style="margin:0"><a id="neg-heading-link" href="#h" style="display:block">A linked heading that wraps onto two lines</a></h3></section>
+  <section><div id="neg-eyebrow" style="font-size:12px;line-height:12px;">SMALL LABEL</div><div id="neg-tight" style="font-size:60px;line-height:1;white-space:nowrap">Big line</div></section>
+  <div id="neg-sticky-bar" style="position:sticky;top:0;height:20px;width:120px;margin-top:-20px;white-space:nowrap">Sticky bar text</div>
+  <div id="neg-banner" style="position:fixed;top:0;left:0;width:150px;height:44px;background:#efe;white-space:nowrap">Banner over the bar</div>
+
+  <!-- overflowingMedia: an iframe cut by its container -->
+  <section><div style="width:200px;overflow:hidden"><iframe id="frame" title="map" width="560" height="60" srcdoc="map"></iframe></div></section>
+
+  <!-- a closed menu faded out: nothing in it is on screen, so nothing in it may be flagged -->
+  <section style="opacity:0;height:30px;position:absolute;pointer-events:none"><span id="neg-faded-child" style="font-size:9px">Inside a closed menu</span></section>
+
+  <!-- overlayCutOff: a toast past the right edge, a dialog taller than the screen that can't scroll -->
+  <div id="toast" style="position:fixed;top:4px;left:200px;width:300px;height:30px;background:#fee;white-space:nowrap">Saved. Undo this change or keep it</div>
+  <div id="tall-dialog" style="position:fixed;top:0;left:322px;width:20px;height:1200px;background:#ffd"><button id="dialog-ok" style="position:absolute;bottom:10px;left:0;width:20px;padding:0;font-size:12px">OK</button></div>
+  <div id="neg-drawer" style="position:fixed;top:0;left:0;width:250px;height:100px;transform:translateX(-100%)"><a href="#x">Closed drawer link</a></div>
+  <div id="neg-sheet" style="position:fixed;bottom:0;left:0;width:200px;height:60px;overflow:auto;background:#eef"><div style="height:300px">Scrolls inside its own sheet</div></div>
+
+  <!-- content that only exists after an entrance animation / scroll reveal: its defects must be found -->
+  <section class="enter"><div id="enter-clip" style="width:120px;overflow:hidden;white-space:nowrap">Clipped line inside an entrance animation</div></section>
+  <div style="height:1600px"></div>
+  <section class="reveal" id="reveal"><div id="reveal-clip" style="width:120px;overflow:hidden;white-space:nowrap">Clipped line inside a scroll reveal</div></section>
+  <!-- invisibleContent: this one never gets its class -->
+  <section class="reveal" id="stuck" style="height:60px">An entrance that never runs leaves a hole here</section>
+  <div style="height:3000px"></div>
+  <img id="lazy-broken" loading="lazy" src="missing-lazy.png" alt="" width="100" height="100">
+
+  <script>
+    new IntersectionObserver((es, o) => es.forEach((e) => { if (e.isIntersecting) { e.target.classList.add("in"); o.unobserve(e.target); } }))
+      .observe(document.getElementById("reveal"));
+  </script>
+</body>
+</html>

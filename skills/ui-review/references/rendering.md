@@ -19,9 +19,9 @@ const rules=[...document.styleSheets].flatMap(s=>{try{return[...s.cssRules]}catc
 no theme. Partial: visible elements >20k px² with light bg (luminance > 0.85) while
 body bg is dark (< 0.2).
 
-**Hardcoded colors → invisible text** — walk text elements, resolve nearest
-non-transparent ancestor bg: `contrast(color,bg) < 2` = broken; 2–4.5 = AA fail
-(3 for large text). Re-run in both schemes.
+**Hardcoded colors → invisible text** — detect.js reports `lowContrast` (under 3:1);
+run it in both schemes. For the full AA check (4.5:1 for body text) walk text elements
+with the helper above.
 
 **Baked-white images** — same-origin imgs: canvas-sample 4 corner pixels; all near-white
 (>240) on a dark parent bg = white box floating in dark UI. Shortcut: any `.jpg` (no
@@ -33,14 +33,9 @@ in `rules` but dark works, theme is JS-only = flash-prone.
 
 ## Motion (`set media` + reduced-motion)
 
-**prefers-reduced-motion ignored** — under reduce:
-```js
-document.getAnimations({subtree:true}).filter(a=>a.playState==='running')
-  .map(a=>({dur:a.effect.getTiming().duration,iter:a.effect.getTiming().iterations,
-    el:a.effect.target?.tagName+'.'+a.effect.target?.className}))
-```
-Any running = flag; `iter===Infinity` or `dur>3000` = high severity. Also flag
-`video[autoplay]` and `scroll-behavior:smooth` not dropping to `auto`.
+**prefers-reduced-motion ignored** — covered by `scripts/detect-motion.js` in the
+standard sweep (run it before `settle.js`, which stops all motion, so afterwards
+every page looks clean). By hand, also flag `video[autoplay]` and `scroll-behavior:smooth` not dropping to `auto`.
 
 **JS carousels** (getAnimations misses setInterval) — two screenshots 4s apart, pixel-diff
 the hero region: movement without interaction and no pause control = flag.

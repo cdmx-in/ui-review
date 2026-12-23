@@ -21,8 +21,7 @@
   const vis = (el) => {
     const r = el.getBoundingClientRect();
     if (r.width <= 1 || r.height <= 1) return false;
-    const s = getComputedStyle(el);
-    return s.display !== "none" && s.visibility !== "hidden" && s.opacity !== "0";
+    return el.checkVisibility({ checkOpacity: true, checkVisibilityCSS: true }); // ancestors included
   };
 
   // ponytail: same casing rule as detect.js (eval --stdin runs each file standalone)
