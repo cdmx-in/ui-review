@@ -7,7 +7,7 @@ import { readFileSync } from "node:fs";
 import assert from "node:assert/strict";
 
 const SEVERITIES = ["broken", "degraded", "polish"];
-const MODES = ["standard", "thorough", "compare"];
+const MODES = ["standard", "thorough", "compare", "behaviour"];
 const BREAKPOINTS = ["mobile", "tablet", "tablet-l", "laptop-s", "laptop", "desktop", "all"];
 
 export function validate(r) {

@@ -3,8 +3,8 @@
 ## Supported versions
 
 Only the latest release is supported. The skill has no runtime service — it is
-markdown instructions plus a read-only in-page detection script executed by the
-agent-browser CLI on your machine.
+markdown instructions plus in-page scripts executed by the agent-browser CLI on
+your machine.
 
 ## Reporting a vulnerability
 
@@ -20,6 +20,10 @@ We aim to acknowledge reports within 3 business days.
 - `scripts/detect.js` runs inside the page under review via `agent-browser
   eval`. It only reads layout/style state and returns JSON — it does not
   transmit data anywhere; nothing leaves your machine.
+- Behaviour checks click and type. `scripts/probe.js` records and drops
+  non-GET requests and answers `confirm()` with Cancel while armed; it does not
+  cover GET requests with side effects, iframes or workers. Checks that need
+  real writes are opt-in, for local or disposable targets only.
 - Thorough-mode stress recipes mutate the DOM of the page being reviewed
   (injecting test strings). Run them against development environments, not
   production sessions with real user data.

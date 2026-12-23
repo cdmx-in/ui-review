@@ -5,7 +5,8 @@
 //                 placeholderText, fixedOverlays, labelCasing (+ labelCasingTotal),
 //                 dropdowns { count, kinds, list, truncated },
 //                 textSpill, horizontalScrollLocked, tables { count, issues },
-//                 scrollBoxes, truncatedText, touchCheck, pointerCoarse, longLists, noFilter }
+//                 scrollBoxes, truncatedText, touchCheck, pointerCoarse, longLists, noFilter,
+//                 emptySelection, internalErrors, invalidJson, statusMismatch }
 // Pierces open shadow roots. Closed shadow roots and iframes are unreachable.
 // Open dropdown menus are a separate step: scripts/detect-dropdown.js.
 (() => {
@@ -49,6 +50,7 @@
     textSpill: [], horizontalScrollLocked: false,
     tables: { count: 0, issues: [] },
     scrollBoxes: [], truncatedText: [], touchCheck: [], longLists: [], noFilter: [],
+    emptySelection: [], internalErrors: [], invalidJson: [], statusMismatch: [],
     // headless Chrome never applies touch rules (@media (pointer:coarse), hover:none)
     pointerCoarse: matchMedia("(pointer: coarse)").matches,
   };
@@ -316,6 +318,68 @@
     if ((rows >= 20 || (round && el.matches("tbody,[role=rowgroup],ul,ol,[role=list]"))) && !hasPager(el) && issues.longLists.length < CAP)
       issues.longLists.push({ ...rec, ...(round && { round: true }) });
     if (rows >= 20 && !hasFilter(el) && issues.noFilter.length < CAP) issues.noFilter.push(rec);
+  }
+
+  // a selection control with nothing selected: often a saved value that no longer exists
+  const empty = (el, kind) => {
+    if (issues.emptySelection.length < CAP) issues.emptySelection.push({ el: sel(el, true), kind });
+  };
+  // custom-styled radios are often opacity:0 with a visible label
+  const onScreen = (el) => visible(el) || [...(el.labels || [])].some(visible);
+  const radios = new Map();
+  for (const r of everything.filter(e => e.matches("input[type=radio]") && onScreen(e))) {
+    const scope = r.form || r.getRootNode();
+    const groups = radios.get(scope) || radios.set(scope, {}).get(scope);
+    (groups[r.name] ||= []).push(r);
+  }
+  for (const groups of radios.values())
+    for (const g of Object.values(groups))
+      if (g.length > 1 && !g.some(r => r.checked)) empty(g[0].closest("fieldset") || g[0].parentElement, "radios");
+  for (const [group, item, attr] of [["[role=radiogroup]", "[role=radio]", "aria-checked"], ["[role=tablist]", "[role=tab]", "aria-selected"]])
+    for (const g of all.filter(e => e.matches(group))) {
+      const items = [...g.querySelectorAll(item)].filter(visible);
+      if (items.length && !items.some(i => i.getAttribute(attr) === "true")) empty(g, item.slice(6, -1) + "s");
+    }
+  for (const el of all) {
+    if (el.matches("select:not([multiple])") && el.options.length && el.selectedIndex === -1) empty(el, "select");
+    else if (el.matches("[role=combobox]:not(input):not(select):not(textarea)") && !el.textContent.trim()) empty(el, "blank combobox");
+  }
+
+  // error output shown to the user: internal type names / stack traces, JSON that
+  // does not parse, and a success status sitting over an error body
+  const INTERNAL_RE = /\*(main\.\w+|[a-z]\w*\.[A-Z]\w+)\b|goroutine \d+ \[|\bpanic: |runtime error: |Traceback \(most recent call last\)|\b(java|javax|org|com|System)\.[\w.]*(Exception|Error)\b|\b(TypeError|ReferenceError|SyntaxError): |\bat [\w.$<>]+ \([^)]*:\d+:\d+\)|SQLSTATE|\bORA-\d{5}|json: cannot unmarshal|\btemplate: [\w.-]+:\d+|<nil>/;
+  const ERROR_BODY_RE = /"(error|errors|exception)"\s*:\s*(?!null|false|""|\[\s*\]|\{\s*\})\S|executing template|can't evaluate field|^\s*(error|exception|fatal)\b/im;
+  const BLOCK = "pre,output,textarea[readonly],code";
+  const blocks = all.filter(e => e.matches(BLOCK) && !e.parentElement.closest("pre,output"));
+  const blockText = (e) => e.value ?? e.textContent;
+  const ownText = (e) => [...e.childNodes].filter(n => n.nodeType === 3).map(n => n.textContent).join(" ");
+  for (const el of [...blocks, ...all.filter(e => !e.closest(BLOCK) && !e.matches("script,style,textarea"))]) {
+    const m = (blocks.includes(el) ? blockText(el) : ownText(el)).match(INTERNAL_RE);
+    if (m && issues.internalErrors.length < CAP) issues.internalErrors.push({ el: sel(el, true), text: m[0].slice(0, 60) });
+  }
+  // ponytail: a block holding "..." or a comment is taken as a doc sample and skipped, even if it is real output
+  for (const el of blocks) {
+    const t = blockText(el).trim();
+    if (!/^(\{\s*"|\[\s*[[{"])[\s\S]*[\]}]$/.test(t) || /\.\.\.|…|\/\*|(^|\s)\/\/\s|\{\{|\$\{/.test(t)) continue;
+    const parses = (x) => { try { JSON.parse(x); return ""; } catch (e) { return e.message; } };
+    const error = parses(t);
+    if (error && t.split("\n").some(parses) && issues.invalidJson.length < CAP) // not newline-delimited JSON
+      issues.invalidJson.push({ el: sel(el, true), error: error.slice(0, 100) });
+  }
+  for (const el of all) {
+    if (el.children.length > 2) continue;
+    const t = el.textContent.replace(/\s+/g, " ").trim();
+    // a bare "200" counts only when the class says it is a status (not a price or a count)
+    if (t.length > 30 || !/^((status|http)[:\s\/\d.]*)?2\d\d(\s*(ok|created|accepted))?$/i.test(t) ||
+        (/^\d+$/.test(t) && !/status|code/i.test(el.getAttribute("class") || ""))) continue;
+    for (let p = el.parentElement, i = 0; p && i < 4; p = p.parentElement, i++) {
+      const body = blocks.find(b => p.contains(b));
+      if (!body) continue;
+      if ((ERROR_BODY_RE.test(blockText(body)) || INTERNAL_RE.test(blockText(body))) && issues.statusMismatch.length < CAP &&
+          !issues.statusMismatch.some(x => x.status === t))
+        issues.statusMismatch.push({ el: sel(body, true), status: t });
+      break;
+    }
   }
 
   // <option>s, including a select2/chosen-hidden backing <select> and <datalist>s

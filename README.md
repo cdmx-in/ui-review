@@ -37,6 +37,9 @@ It checks every common breakpoint (mobile 360, tablet 768, 1024, 1280, laptop 13
 - Long lists/tables with no pagination, including ones capped at a round page size that silently hide data; long lists with no search/filter; tall tables whose header isn't sticky (or is, but inertly)
 - Scroll boxes whose content is wider than the box (month grids, boards), with the hidden pixels counted — page-level scroll checks miss these
 - Ellipsis truncation that leaves under ~40% of the text (a name squeezed to "…"), and 24–43px targets reported as "check on touch" (headless Chrome applies no touch rules)
+- Selections with nothing selected, internal type names or stack traces on screen, JSON output that does not parse, and a success status over an error body
+
+**Behaviour checks** (`/ui-review behaviour`): the bugs a human tester finds by using a form — unsaved changes dropped on leave/reload, import or delete with no confirmation, a stale tab overwriting newer work, insert buttons corrupting a field, a "try it" panel that disagrees with the real thing, unusable values accepted, special characters or long numbers corrupted. They run behind a write guard (`scripts/probe.js`: requests are recorded and dropped, `confirm()` answers Cancel); checks that need real writes are opt-in, for local or disposable targets only.
 
 Programmatic checks run in-page via `eval`; screenshots are then visually inspected by the model for things JS can't judge (misalignment, bad truncation, contrast). When reviewing a local dev server with the source code present, findings are mapped back to `file:line` and can be fixed in place.
 
@@ -85,6 +88,10 @@ Copy-Item -Recurse "$env:TEMP\ui-review\skills\ui-review" "$env:USERPROFILE\.cla
 Claude Code auto-discovers skills in `~/.claude/skills/`.
 </details>
 
+### Update
+
+In Claude Code: `/plugin marketplace update ui-review`, then `/plugin update ui-review@ui-review` and restart the session. Installed with the skills CLI: `npx skills update`. Manual copy: `git pull` in the clone and copy `skills/ui-review` again.
+
 ## 🔍 Use
 
 In any Claude Code session:
@@ -103,6 +110,7 @@ or just say "review the UI", "check responsiveness of my app", "find layout bugs
 | **Baseline** | `/ui-review baseline [url]` | Store per-breakpoint screenshots + defect JSON in `.ui-review/` (commit it). Known defects go in `KNOWN.md` so they aren't re-reported. |
 | **Compare** | `/ui-review [url]` (baseline exists) | Pixel-diff + JSON-diff against the baseline; only inspects breakpoints that changed. Reports regressed / fixed / unchanged. |
 | **Thorough** | `/ui-review thorough [url]` | Standard sweep + deep scenario packs: interaction/state QA, content & i18n stress injection, rendering environments. |
+| **Behaviour** | `/ui-review behaviour [url]` | Drive forms, editors, imports and previews behind a write guard. Also part of thorough mode on such pages. |
 
 ### 🔁 Many pages, light and dark, one screen of output
 
@@ -134,8 +142,9 @@ Nothing here is Claude-specific: the skill is a standard [SKILL.md](https://gith
 
 ```
 skills/ui-review/SKILL.md      # the skill definition Claude Code follows
-skills/ui-review/scripts/      # in-page detectors (page + open dropdown menus), theme x width sweep, dense-data mock, selftest, report validator
-skills/ui-review/references/   # regression/component modes, CI recipe, thorough-mode scenario packs
+skills/ui-review/scripts/      # in-page detectors (page + open dropdown menus), behaviour write guard, theme x width sweep, dense-data mock, selftest, report validator
+skills/ui-review/references/   # regression/component modes, behaviour checks, CI recipe, thorough-mode scenario packs
+skills/ui-review/fixtures/     # seeded pages the selftest runs against
 .claude-plugin/                # plugin + marketplace manifests
 ```
 

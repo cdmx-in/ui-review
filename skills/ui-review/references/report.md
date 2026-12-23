@@ -10,7 +10,7 @@ folder the baselines use) so it can be committed, diffed, and shared.
 
 ```markdown
 # ui-review: <url> — <date>
-Mode: standard | thorough | compare · agent-browser <version> · ui-review <version>
+Mode: standard | thorough | compare | behaviour · agent-browser <version> · ui-review <version>
 
 ## Summary
 <counts by severity, one-line verdict>
@@ -43,7 +43,8 @@ cause, one row.
 
 Machine-readable summary; the CI gate in [ci.md](ci.md) reads it. `category`
 is a detect.js category (`tables.<kind>` and `dropdown.<key>` for the table and
-open-menu checks), or `visual` / `console` / `network`; `breakpoint` is
+open-menu checks,
+`behaviour.<check>` for behaviour checks), or `visual` / `console` / `network`; `breakpoint` is
 `mobile|tablet|tablet-l|laptop-s|laptop|desktop|all`.
 
 ```json

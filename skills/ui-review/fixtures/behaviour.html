@@ -1,0 +1,117 @@
+<!doctype html>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>behaviour fixture</title>
+<!-- Seeded behaviour bugs; the same page with ?fixed is the negative control.
+     Served by scripts/selftest.mjs, which also plays the backend. -->
+<style>body{font:16px/1.4 sans-serif;margin:16px}section{margin:16px 0}button,input,textarea,a{font:inherit;padding:10px}
+textarea{width:320px;height:80px}pre{background:#eee;padding:8px;white-space:pre-wrap}[aria-checked=true]{outline:2px solid #06c}</style>
+
+<main id="list" hidden><a href="#edit" id="open">Open record</a></main>
+
+<main id="editor">
+  <a href="#list" id="back">Back to list</a>
+  <form id="record">
+    <p><label>Description <input id="description" name="description" value="first"></label></p>
+    <p><label>Status <input id="status" name="status" type="number" value="200"></label></p>
+    <button id="save">Save</button>
+  </form>
+  <output id="message"></output>
+
+  <section>
+    <p><label>Headers<br><textarea id="headers">Content-Type: application/json</textarea></label></p>
+    <button type="button" id="insert">Insert request id</button>
+  </section>
+
+  <section>
+    <div role="radiogroup" id="scenario" aria-label="Scenario"></div>
+  </section>
+
+  <section>
+    <p><label>Reference <input id="ref" value="abc"></label> <label>Number <input id="num" value="1"></label></p>
+    <button type="button" id="try">Try it</button>
+    <div id="result" hidden><span class="status-badge" id="code"></span><pre id="reply"></pre></div>
+  </section>
+
+  <section>
+    <label>Import <input type="file" id="import"></label>
+    <button type="button" id="delete">Delete record</button>
+  </section>
+</main>
+
+<script>
+const fixed = location.search.includes("fixed");
+const $ = (id) => document.getElementById(id);
+const send = window.fetch; // saved at load: only an init script can guard this reference
+let version = 1, dirty = false;
+
+if (location.protocol.startsWith("http"))
+  send("/api/record").then((r) => r.json()).then((r) => { version = r.version; $("description").value = r.description; });
+
+// leaving with unsaved changes
+$("record").addEventListener("input", () => (dirty = true));
+const view = () => { const list = location.hash === "#list"; $("list").hidden = !list; $("editor").hidden = list; };
+$("back").onclick = (e) => {
+  e.preventDefault();
+  if (fixed && dirty && !confirm("Discard unsaved changes?")) return;
+  history.pushState(null, "", "#list");
+  view();
+};
+addEventListener("popstate", view);
+if (fixed) addEventListener("beforeunload", (e) => { if (dirty) e.preventDefault(); });
+
+// save: the buggy one sends no version and accepts a status that cannot be a reply
+$("record").onsubmit = async (e) => {
+  e.preventDefault();
+  if (fixed) $("status").min = 200;
+  if (fixed && !$("status").reportValidity()) return;
+  const body = { description: $("description").value, status: +$("status").value, ...(fixed && { version }) };
+  const r = await send("/api/record", { method: "PUT", headers: { "content-type": "application/json" }, body: JSON.stringify(body) })
+    .catch(() => null);
+  if (r?.ok) { dirty = false; version = (await r.json()).version; }
+  $("message").textContent = !r ? "Not sent" : r.ok ? "Saved" : "This record changed since you opened it";
+};
+
+// insert helper: the buggy one trusts the caret of a never-focused textarea
+$("insert").onclick = () => {
+  const t = $("headers"), token = "X-Request-Id: {{id}}";
+  if (fixed) t.value += (t.value && !t.value.endsWith("\n") ? "\n" : "") + token;
+  else t.setRangeText(token, 0, 0);
+};
+
+// selection control whose saved value was renamed away
+const options = ["success", "rejected"], stored = "decline";
+for (const name of options) {
+  const b = Object.assign(document.createElement("button"), { type: "button", textContent: name });
+  b.setAttribute("role", "radio");
+  b.setAttribute("aria-checked", String(name === (fixed && !options.includes(stored) ? options[0] : stored)));
+  $("scenario").append(b);
+}
+
+// preview panel
+$("try").onclick = () => {
+  const ref = $("ref").value, num = $("num").value;
+  let code, reply;
+  if (ref === "boom") {
+    code = fixed ? "500 Internal Server Error" : "200 OK";
+    reply = fixed ? '{"error":"unknown template field"}' : "template: body:1:9: executing: can't evaluate field Boom in type *main.requestData";
+  } else {
+    code = "200 OK";
+    reply = fixed ? `{"reference":${JSON.stringify(ref)},"number":${num}}` : `{"reference":"${ref}","number":${Number(num)}}`;
+  }
+  $("code").textContent = code;
+  $("reply").textContent = reply;
+  $("result").hidden = false;
+};
+
+// overwriting and destructive actions: the buggy ones never ask
+$("import").onchange = async () => {
+  const file = $("import").files[0];
+  if (!file || (fixed && !confirm(`Replace the existing record with ${file.name}?`))) return;
+  send("/api/import", { method: "POST", body: await file.text() }).catch(() => {});
+};
+$("delete").onclick = () => {
+  if (fixed && !confirm("Delete this record?")) return;
+  send("/api/record", { method: "DELETE" }).catch(() => {});
+};
+</script>

@@ -1,5 +1,26 @@
 # Changelog
 
+## 1.6.0 — 2026-12-23
+
+Behaviour bugs a human tester finds by using forms, editors, imports and
+previews, which layout checks cannot see.
+
+- **`scripts/probe.js`**: write guard for checks that click and type. While
+  armed, non-GET fetch/XHR/beacon/form submits and WebSocket messages are
+  recorded and dropped and `confirm()` answers Cancel. Helpers: `leaveGuard()`
+  (would reload warn?) and `snapshot()`/`fieldDiff()` (did an insert button
+  corrupt the field?). GET side effects, iframes and workers are not covered.
+- **`references/behaviour.md`** (`/ui-review behaviour`, also in thorough mode):
+  unsaved changes, unconfirmed overwrite/delete/import, stale-tab saves, insert
+  helpers, preview-vs-real, selections whose value disappeared, unusable input,
+  special-input round trips. Real writes are opt-in, local/disposable only.
+- **detect.js**: `emptySelection`, `internalErrors`, `invalidJson`,
+  `statusMismatch` (read-only, on every sweep).
+- Self-test: `fixtures/behaviour.html` (seeded bugs, `?fixed` as control) served
+  by a local backend; asserts every check flags the first, stays quiet on the
+  second, and that the armed guard lets no write through. The test now uses its
+  own browser session.
+
 ## 1.5.0 — 2026-12-07
 
 Fixes and additions from a field run on an app with a sidebar, a month grid and

@@ -1,14 +1,20 @@
 #!/usr/bin/env node
 // Self-test for the detectors: run detect.js against fixtures/defects.html and
 // detect-dropdown.js against fixtures/dropdowns.html via agent-browser, assert
-// every seeded defect is found and no negative control is flagged.
+// every seeded defect is found and no negative control is flagged. Then run the
+// behaviour checks (probe.js) against fixtures/behaviour.html, served by a tiny
+// local backend, buggy page and ?fixed page.
 // Usage: node scripts/selftest.mjs
-import { execFileSync } from "node:child_process";
-import { readFileSync } from "node:fs";
+import { execFile, execFileSync } from "node:child_process";
+import { readFileSync, writeFileSync, mkdtempSync } from "node:fs";
+import { createServer } from "node:http";
+import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 
 const here = dirname(fileURLToPath(import.meta.url));
+// own browser session, so running the test never touches (or closes) the user's
+process.env.AGENT_BROWSER_SESSION ||= "ui-review-selftest";
 const fixture = (name) => pathToFileURL(join(here, "..", "fixtures", name)).href;
 const script = (name) => readFileSync(join(here, name), "utf8");
 
@@ -45,6 +51,141 @@ if (typeof lockedRun === "string") lockedRun = JSON.parse(lockedRun);
 
 // sweep.mjs: a page that only overflows in dark mode must be reported as dark-only, once, as one line
 const sweep = execFileSync("node", [join(here, "sweep.mjs"), "--no-shots", "--widths", "800", "--themes", "light,dark", fixture("theme.html")], { encoding: "utf8" });
+const fails = [];
+
+// behaviour checks: the local backend runs in this process, so these calls must be async
+const writes = [];
+let record = { description: "first", version: 1 };
+const server = createServer((req, res) => {
+  let body = "";
+  req.on("data", (c) => (body += c));
+  req.on("end", () => {
+    if (req.url.startsWith("/api/")) {
+      if (req.method !== "GET") writes.push(`${req.method} ${req.url}`);
+      if (req.method === "PUT") {
+        const next = JSON.parse(body);
+        if (next.version !== undefined && next.version !== record.version) return res.writeHead(409).end("{}");
+        record = { description: next.description, version: record.version + 1 };
+      }
+      return res.writeHead(200, { "content-type": "application/json" }).end(JSON.stringify(record));
+    }
+    res.writeHead(200, { "content-type": "text/html" }).end(readFileSync(join(here, "..", "fixtures", "behaviour.html")));
+  });
+});
+await new Promise((r) => server.listen(0, "127.0.0.1", r));
+const base = `http://127.0.0.1:${server.address().port}/behaviour.html`;
+
+const abA = (args, input) => new Promise((resolve, reject) => {
+  const child = execFile("agent-browser", args, { encoding: "utf8", shell: process.platform === "win32" },
+    (err, out) => (err ? reject(err) : resolve(out)));
+  child.stdin.end(input ?? "");
+});
+const js = async (code) => {
+  let r = JSON.parse((await abA(["eval", "--stdin"], code)).trim());
+  if (typeof r === "string") try { r = JSON.parse(r); } catch { /* a plain string result */ }
+  return r;
+};
+const click = async (sel) => { await abA(["click", sel]); await abA(["wait", "200"]); };
+const open = async (url) => {
+  await abA(["open", url]);
+  await abA(["wait", "--load", "networkidle"]);
+  await js(script("probe.js"));
+};
+
+const upload = join(mkdtempSync(join(tmpdir(), "ui-probe-")), "record.json");
+writeFileSync(upload, '{"description":"from file"}');
+
+// runs each check of references/behaviour.md; returns the names of the ones that flagged
+async function behaviour(url) {
+  const flagged = new Set();
+  const flag = (name, bad) => bad && flagged.add(name);
+  writes.length = 0;
+  await abA(["open", "about:blank"]);
+  await abA(["--init-script", join(here, "probe.js"), "open", url]);
+  await abA(["wait", "--load", "networkidle"]);
+  await js("__probe.arm()");
+
+  flag("emptySelection", (await js(script("detect.js"))).emptySelection.length);
+
+  await js("__probe.snapshot()");
+  await click("#insert");
+  flag("insert", (await js("__probe.fieldDiff()")).some((d) => d.suspect));
+
+  await abA(["fill", "#description", "edited"]);
+  flag("reloadGuard", !(await js("__probe.leaveGuard()")).beforeunload);
+  await click("#back");
+  flag("leaveLink", (await js("location.hash")) === "#list");
+  await js("history.replaceState(null,'','#edit'); dispatchEvent(new PopStateEvent('popstate'))");
+
+  await js("__probe.reset()");
+  await click("#save");
+  flag("staleSuspect", (await js("__probe.report()")).writes.some((w) => w.method === "PUT" && !w.versioned));
+
+  await js("__probe.reset()");
+  await abA(["fill", "#status", "101"]);
+  await click("#save");
+  flag("impossibleInput", (await js("__probe.report()")).writes.some((w) => w.body.includes('"status":101')));
+
+  for (const [name, act] of [["importUnasked", () => abA(["upload", "#import", upload])], ["deleteUnasked", () => click("#delete")]]) {
+    await js("__probe.reset()");
+    await act();
+    await abA(["wait", "200"]);
+    flag(name, (await js("__probe.report()")).writes.length);
+  }
+
+  // every other way out: none may reach the backend while armed
+  await js(`fetch('/api/x',{method:'POST'}).catch(()=>{});
+    const x=new XMLHttpRequest(); x.open('PATCH','/api/x'); x.send('token=abc&a=1');
+    navigator.sendBeacon('/api/x','b');
+    const f=document.createElement('form'); f.method='post'; f.action='/api/x'; document.body.append(f); f.submit(); f.requestSubmit(); 'ok'`);
+  await abA(["wait", "300"]);
+  const report = await js("__probe.report()");
+  if (writes.length) fails.push(`probe leaked writes to the backend while armed: ${writes}`);
+  if (report.writes.length < 5) fails.push(`probe: expected fetch, xhr, beacon and 2 form writes recorded, got ${JSON.stringify(report.writes)}`);
+  if (JSON.stringify(report.writes).includes("abc&a")) fails.push("probe: secret not redacted");
+
+  // preview panel: special input, then detect.js on the output
+  const tryIt = async (ref, num) => {
+    await abA(["fill", "#ref", ref]);
+    await abA(["fill", "#num", num]);
+    await click("#try");
+    return js(script("detect.js"));
+  };
+  flag("quoteBreaksJson", (await tryIt('say "hi" \\ there', "1")).invalidJson.length);
+  const failed = await tryIt("boom", "1");
+  flag("successOverError", failed.statusMismatch.length);
+  flag("internalName", failed.internalErrors.length);
+  await tryIt("abc", "12345678901234567");
+  flag("longNumber", !(await js("document.querySelector('#reply').textContent.includes('12345678901234567')")));
+
+  // stale tab: real writes, allowed because this backend is disposable
+  record = { description: "first", version: 1 };
+  await abA(["open", "about:blank"]);
+  await open(url);
+  // tab ids are never reused within a session, so ask for them
+  const tabA = JSON.parse(await abA(["tab", "list", "--json"])).data.tabs.find((t) => t.active).tabId;
+  const tabB = JSON.parse(await abA(["tab", "new", url, "--json"])).data.tabId;
+  await abA(["wait", "--load", "networkidle"]);
+  await abA(["tab", tabA]);
+  await js("__probe.disarm()");
+  await abA(["fill", "#description", "from tab A"]);
+  await click("#save");
+  await abA(["tab", tabB]);
+  await js("window.__probe?.disarm()");
+  await abA(["fill", "#description", "from tab B"]);
+  await click("#save");
+  flag("staleOverwrite", record.description === "from tab B");
+  await abA(["tab", "close"]);
+  return [...flagged].sort();
+}
+
+const CHECKS = ["emptySelection", "insert", "reloadGuard", "leaveLink", "staleSuspect", "impossibleInput", "importUnasked",
+  "deleteUnasked", "quoteBreaksJson", "successOverError", "internalName", "longNumber", "staleOverwrite"].sort();
+const buggy = await behaviour(base);
+const clean = await behaviour(base + "?fixed");
+for (const c of CHECKS) if (!buggy.includes(c)) fails.push(`behaviour: ${c} not flagged on the buggy page`);
+if (clean.length) fails.push(`behaviour: false positives on the fixed page: ${clean}`);
+server.close();
 ab(["close"]);
 
 const MUST_FIND = {
@@ -73,7 +214,9 @@ const NEVER_FLAG = ["#neg-ellipsis", "#neg-scroll", "#neg-inline-link", "#neg-ic
   "#neg-pill-title", "#neg-pill-caps", "#neg-pill-css-upper", "#neg-pill-count", "#neg-dd-fit", "#neg-select-fit",
   '"text":"Blue"'];
 
-const fails = [];
+for (const [name, r] of [["defects", result], ["tables", tb]])
+  for (const k of ["emptySelection", "internalErrors", "invalidJson", "statusMismatch"])
+    if (r[k].length) fails.push(`false positive on ${name}.html: ${k} ${JSON.stringify(r[k])}`);
 if (!result.viewportMetaMissing) fails.push("viewportMetaMissing: not detected");
 if (!result.horizontalScroll) fails.push("horizontalScroll: not detected");
 for (const [cat, marker] of Object.entries(MUST_FIND)) {
@@ -155,4 +298,4 @@ if (fails.length) {
   console.error("detector selftest FAIL\n- " + fails.join("\n- "));
   process.exit(1);
 }
-console.log("detector selftest OK: 17 categories + shadow DOM + label casing + dropdowns (closed/open) + text spill + tables verified, 0 false positives, theme sweep");
+console.log("detector selftest OK: 17 categories + shadow DOM + label casing + dropdowns (closed/open) + text spill + tables verified, 0 false positives, theme sweep, " + CHECKS.length + " behaviour checks (flag buggy page, quiet on fixed), write guard leaked 0 writes");

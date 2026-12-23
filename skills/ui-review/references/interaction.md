@@ -82,8 +82,8 @@ inputs near visible errors for `aria-invalid`/`aria-describedby`, and that
 **Disabled submit dead-end** — disabled button with no visible hint why. Counter-pattern:
 always-enabled submit that silently no-ops (click on empty form → assert something changed).
 
-**Unsaved changes lost** — type into a form, navigate away, go back: field empty and no
-confirm dialog = data loss.
+**Unsaved changes, destructive actions, stale saves, insert helpers, previews** — these
+have their own guarded procedure: [behaviour.md](behaviour.md).
 
 ## Keyboard & focus
 

@@ -1,5 +1,5 @@
 {
   "name": "ui-review",
-  "description": "Automated UI/UX review via agent-browser: overflow, wrapping, responsiveness across breakpoints, with baseline/diff regression mode.",
-  "version": "1.5.0"
+  "description": "Automated UI/UX review via agent-browser: overflow, wrapping, responsiveness across breakpoints, form/editor behaviour bugs, with baseline/diff regression mode.",
+  "version": "1.6.0"
 }

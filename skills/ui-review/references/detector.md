@@ -29,6 +29,10 @@ SKILL.md; this table gives the default and the usual false positives to drop.
 | `fixedOverlays` | % of viewport covered by fixed/sticky bars | degraded above ~25% on mobile/tablet | a sticky sidebar that sits beside the content |
 | `labelCasing` | pill / badge / chip / status-cell / `<option>` text whose **rendered** first letter is lowercase (must be Capitalised or ALL CAPS; `text-transform` is applied first) | degraded for status pills; polish for option lists | brand names (iPhone, eBay), units, code/identifiers, user-generated tags. `labelCasingTotal` is the full count behind the capped list |
 | `dropdowns.truncated` | a select's displayed value is cut with an ellipsis | degraded | value is also in a tooltip *and* the cut is only trailing detail |
+| `emptySelection` | radio group, `role=radiogroup`/`tablist`, select or combobox with nothing selected — often a saved value that was renamed or deleted | degraded on a saved record or settings screen | a new form where the user has not chosen yet; optional choices |
+| `internalErrors` | visible internal type names or stack traces (`*main.x`, `java.lang.…Exception`, `TypeError:`, `panic:`, `<nil>`, SQL errors) | degraded; broken if it replaces the content | developer docs, log viewers, the user's own input |
+| `invalidJson` | a `pre`/`code`/`output`/read-only box that starts like JSON and does not parse (samples with `...`, comments or `{{…}}` are skipped) | broken in a response or export preview | deliberately partial samples |
+| `statusMismatch` | a 2xx status shown next to a block holding an error | broken | a log or history list where the status belongs to another entry |
 | `dropdowns` (`count`, `kinds`, `list`) | inventory of dropdown widgets — drives whether to open them ([dropdowns.md](dropdowns.md)) | — | — |
 
 ## `tables`

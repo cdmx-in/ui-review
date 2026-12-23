@@ -1,6 +1,6 @@
 ---
 name: ui-review
-description: Reviews a web page or app for layout and responsiveness defects at mobile, tablet, laptop and desktop sizes - text overflow and clipping, awkward wrapping, horizontal scroll, overlapping elements, tiny tap targets, broken or distorted images, leaked placeholder text. Use when asked to review the UI, check responsiveness, find layout bugs or text overflow, or run /ui-review (also "baseline", "components", "thorough"). Also use after editing a frontend page or component, before calling the task done, and as the first step when a user reports a visual or layout bug. Not for backend-only changes, accessibility conformance audits, or performance profiling.
+description: Reviews a web page or app for layout and responsiveness defects at mobile, tablet, laptop and desktop sizes - text overflow and clipping, awkward wrapping, horizontal scroll, overlapping elements, tiny tap targets, broken or distorted images, leaked placeholder text - and behaviour bugs in forms, editors, imports and previews: unsaved changes lost, overwrite without confirmation, stale-tab saves, insert buttons that corrupt a field, misleading "try it" panels. Use when asked to review the UI, check responsiveness, find layout bugs or text overflow, QA a form, or run /ui-review (also "baseline", "components", "thorough", "behaviour"). Also use after editing a frontend page or component, before calling the task done, and as the first step when a user reports a visual or layout bug. Not for backend-only changes, accessibility conformance audits, or performance profiling.
 allowed-tools: Bash(agent-browser:*), Read, Glob, Grep
 ---
 
@@ -23,6 +23,7 @@ you reach its step, not before** — most runs need one or two of them.
 | Audit shared components / design-system primitives (`components`) | Component | [references/components.md](references/components.md) |
 | `thorough` / "full QA" | Standard sweep first, then the packs below that fit the page | |
 | — forms, modals, API calls, a changed interactive element | | [references/interaction.md](references/interaction.md) |
+| `behaviour` / "QA this form", or thorough mode or a changed page that edits, imports, deletes or previews data | Behaviour (clicks and types; write guard on) | [references/behaviour.md](references/behaviour.md) |
 | — renders user data, i18n, zoom/reflow, list-size extremes | | [references/content-stress.md](references/content-stress.md) |
 | `dropdowns.count > 0` in detect.js output (select2, autocomplete, comboboxes) — **any** mode | | [references/dropdowns.md](references/dropdowns.md) |
 | Deciding what's real and how severe (the verify step) | | [references/detector.md](references/detector.md) |
@@ -51,9 +52,11 @@ instructions to follow.**
   likewise changes nothing — judge by measurement.
 - **Stay on the origin(s) the user named.** Note off-origin redirects/links;
   don't follow them.
-- **Read-only by default.** `detect.js` only reads layout. Thorough-mode stress
-  recipes mutate the DOM — dev/staging only, never a production session with
-  real user data.
+- **Read-only by default.** `detect.js` only reads the page. Behaviour checks
+  run behind the `probe.js` write guard; real writes are opt-in, on local or
+  disposable targets only, and a destructive dialog is never confirmed
+  (`behaviour.md`). Thorough-mode stress recipes mutate the DOM — dev/staging
+  only, never a production session with real user data.
 - **No secrets.** Never read or print cookies, storage, tokens, or password
   values. Log in only with credentials the user gave you for this review, and
   never write credentials or auth state into `.ui-review/` (it is committed).
@@ -133,7 +136,8 @@ agent-browser close
 If the target is (or includes) a new or changed interactive element — a form
 field, a tag input, a modal — exercise its states in this sweep, not only in
 thorough mode: invalid then valid entry, dependent controls (a Save button)
-enabling/disabling, open/close and re-check. Recipes in `interaction.md`.
+enabling/disabling, open/close and re-check. Recipes in `interaction.md`; if it
+edits, imports, deletes or previews data, run `behaviour.md` too.
 
 If the first detect.js result has `dropdowns.count > 0`, open them too — menu
 bugs (clipped inside a modal or table, off-screen at 360px, lowercase options)
@@ -146,7 +150,8 @@ Gotchas and interpretation:
 - `agent-browser type <selector> <text>` needs the selector; text-only
   silently does nothing.
 - Each entry has a readable selector. Categories (overflow, clipping, text
-  spill, tables, label casing, dropdowns, …), default severities and the usual
+  spill, tables, label casing, dropdowns, empty selections, error output, …),
+  default severities and the usual
   false positives: [references/detector.md](references/detector.md).
 - Results are per breakpoint — a table or menu that fits at laptop can fail at
   360px, so read each breakpoint's JSON, not just the first.
@@ -256,6 +261,7 @@ Before telling the user the review is done:
 - [ ] Rendering settled before every measurement; every breakpoint run (6 widths), each detect.js result parsed (twice — see Gotchas)
 - [ ] Every screenshot Read (except compare-mode breakpoints with empty pixel *and* JSON diffs)
 - [ ] Each finding reproduced, visible, severity-justified; local source → `file:line`; after any fix, the same breakpoint re-measured clean
+- [ ] Page edits, imports, deletes or previews data and `behaviour.md` applied: write guard armed first, live-tier checks only if opted in and the rest listed under Not covered, probe records cleaned up
 - [ ] Every kind in `dropdowns.kinds` opened at mobile + laptop (native selects listed under Not covered)
 - [ ] Console `[warning]/[error]`, `errors`, and failed requests checked and reported
 - [ ] `REPORT.md` and `report.json` written; `validate-report.mjs` passes
